@@ -1,0 +1,120 @@
+package com.recetas.cafe
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Pruebas de los cálculos y del contenido. Corren en el computador, sin emulador. */
+class RecipesTest {
+    // Ayudas: una receta por su id, los ids que encuentra una búsqueda y las técnicas que enlaza una receta.
+    private fun coffee(id: String) = COFFEES.single { it.id == id }
+    private fun found(query: String) = COFFEES.filter { it.matches(query) }.map { it.id }
+    private fun techniques(id: String) = coffee(id).techniques().map { it.id }
+
+    // ---------- Simple / doble ----------
+
+    @Test fun `pick elige el lado simple o doble`() {
+        assertEquals("7–9 g de café", pick("{7–9 g|18 g} de café", double = false))
+        assertEquals("18 g de café", pick("{7–9 g|18 g} de café", double = true))
+    }
+
+    @Test fun `pick resuelve varias opciones en un mismo paso`() {
+        assertEquals("Moler 18 g en la canasta doble.", pick("Moler {7–9 g|18 g} en la canasta {simple|doble}.", double = true))
+    }
+
+    @Test fun `pick no toca un paso sin opciones`() {
+        assertEquals("Servir de inmediato.", pick("Servir de inmediato.", double = true))
+    }
+
+    @Test fun `ninguna receta deja llaves sin resolver`() {
+        for (c in COFFEES) for (text in c.steps + c.ingredients) for (double in listOf(false, true)) {
+            assertFalse("${c.id}: $text", pick(text, double).any { it in "{|}" })
+        }
+    }
+
+    // ---------- Cantidad ----------
+
+    @Test fun `times multiplica gramos y mililitros`() {
+        assertEquals("72 g de café molido fino", times("18 g de café molido fino", 4))
+        assertEquals("1440–1800 ml de leche entera", times("120–150 ml de leche entera", 12))
+    }
+
+    @Test fun `times con una bebida no cambia nada`() {
+        for (c in COFFEES) for (item in c.ingredients) pick(item, true).let { assertEquals(it, times(it, 1)) }
+    }
+
+    @Test fun `times no toca ingredientes sin medida al inicio`() {
+        for (item in listOf("Hielo", "Canela en polvo", "1 litro de agua fría", "Leche (200 ml en total)")) assertEquals(item, times(item, 3))
+    }
+
+    @Test fun `toda medida de una bebida se multiplica`() {
+        for (c in COFFEES.filter { it.perDrink }) for (item in c.ingredients) {
+            val text = pick(item, true)
+            if (text.first().isDigit()) assertFalse("${c.id}: $text", times(text, 2) == text)
+        }
+    }
+
+    // ---------- Búsqueda ----------
+
+    @Test fun `la busqueda ignora tildes y mayusculas`() {
+        assertEquals(listOf("bombon"), found("CAFE BOMBON"))
+        assertEquals(found("tónica"), found("tonica"))
+        assertEquals(listOf("espresso-tonic"), found("tonica"))
+    }
+
+    @Test fun `la busqueda exige todas las palabras en cualquier orden`() {
+        assertEquals(listOf("caramel-macchiato"), found("leche caramelo"))
+        assertEquals(found("leche caramelo"), found("caramelo leche"))
+        assertTrue(found("caramelo pizza").isEmpty())
+    }
+
+    @Test fun `la busqueda vacia muestra todo`() {
+        assertEquals(COFFEES.size, found("").size)
+        assertEquals(COFFEES.size, found("   ").size)
+    }
+
+    @Test fun `la busqueda encuentra tecnicas por sus pasos y consejos`() {
+        fun techniquesFor(query: String) = TECHNIQUES.filter { it.matches(query) }.map { it.id }
+        assertEquals(listOf("tec-vegetales"), techniquesFor("almendra"))
+        assertEquals(listOf("tec-extraer"), techniquesFor("calculadora"))
+    }
+
+    // ---------- Enlaces receta → técnica ----------
+
+    @Test fun `cada receta enlaza a las tecnicas que usa`() {
+        assertEquals(listOf("tec-moler", "tec-compactar", "tec-extraer"), techniques("espresso"))
+        assertEquals(listOf("tec-extraer", "tec-leche", "tec-vegetales", "tec-latte-art"), techniques("capuchino"))
+        assertEquals(listOf("tec-leche", "tec-vegetales"), techniques("chai-latte"))
+        assertEquals(listOf("tec-extraer"), techniques("affogato"))
+        assertTrue(techniques("cold-brew").isEmpty())
+    }
+
+    // ---------- Datos ----------
+
+    @Test fun `los identificadores son unicos`() {
+        val ids = COFFEES.map { it.id } + TECHNIQUES.map { it.id } + TECHNIQUES_LIST
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test fun `toda ficha tiene su contenido`() {
+        for (c in COFFEES) assertTrue(c.id, c.steps.isNotEmpty() && c.tips.isNotEmpty() && c.ingredients.isNotEmpty() && c.layers.isNotEmpty())
+        for (t in TECHNIQUES) assertTrue(t.id, t.steps.isNotEmpty() && t.tips.isNotEmpty())
+    }
+
+    @Test fun `las capas de cada taza encajan sin solaparse`() {
+        for (c in COFFEES) {
+            for (l in c.layers) assertTrue("${c.id}: ${l.label}", l.from >= 0f && l.from < l.to && l.to <= 1f)
+            c.layers.zipWithNext { a, b -> assertEquals("${c.id}: ${b.label}", a.to, b.from, .001f) }
+        }
+    }
+
+    @Test fun `la ficha de dibujos muestra bebidas que existen y llevan dibujo`() {
+        for (t in TECHNIQUES) for (id in t.cups) assertTrue(id, coffee(id).art != Art.None)
+    }
+
+    /** El atajo del ícono abre esta técnica por su id; si cambia, el atajo deja de funcionar. */
+    @Test fun `el atajo del cronometro apunta a una tecnica con cronometro`() {
+        assertEquals(25..30, TECHNIQUES.single { it.id == "tec-extraer" }.shot)
+    }
+}

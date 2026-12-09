@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajos al mantener presionado el ícono. MainActivity asocia cada acción con su pantalla. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="cronometro"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutShortLabel="@string/shortcut_timer"
+        android:shortcutLongLabel="@string/shortcut_timer_long">
+        <intent
+            android:action="com.recetas.cafe.CRONOMETRO"
+            android:targetPackage="com.recetas.cafe"
+            android:targetClass="com.recetas.cafe.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="tecnicas"
+        android:icon="@drawable/ic_shortcut_techniques"
+        android:shortcutShortLabel="@string/techniques_section"
+        android:shortcutLongLabel="@string/techniques_title">
+        <intent
+            android:action="com.recetas.cafe.TECNICAS"
+            android:targetPackage="com.recetas.cafe"
+            android:targetClass="com.recetas.cafe.MainActivity" />
+    </shortcut>
+</shortcuts>
