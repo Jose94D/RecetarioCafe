@@ -6,6 +6,7 @@
 package com.recetas.cafe
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -31,6 +32,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
@@ -416,6 +420,7 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
     val p = LocalPalette.current
     var double by rememberSaveable(c.id) { mutableStateOf(c.startDouble) }
     var count by rememberSaveable(c.id) { mutableStateOf(1) }
+    val timer = rememberShotTimer()
     // La pantalla no se apaga: quien prepara el café tiene las manos ocupadas.
     Column(Modifier.fillMaxSize().keepScreenOn().verticalScroll(rememberScrollState())) {
         Band {
@@ -438,7 +443,7 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         FigureCard(c, Modifier.fillMaxWidth())
-                        c.shot?.let { TimerCard(it, Modifier.fillMaxWidth()) }
+                        c.shot?.let { TimerCard(it, timer, Modifier.fillMaxWidth()) }
                     }
                     Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         IngredientsCard(c, double, { double = it }, count, { count = it }, Modifier.fillMaxWidth())
@@ -450,7 +455,7 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FigureCard(c, Modifier.fillMaxWidth())
-                    c.shot?.let { TimerCard(it, Modifier.fillMaxWidth()) }
+                    c.shot?.let { TimerCard(it, timer, Modifier.fillMaxWidth()) }
                     IngredientsCard(c, double, { double = it }, count, { count = it }, Modifier.fillMaxWidth())
                     StepsCard(c.id, c.steps, c.note, double, done, onToggle, onReset, Modifier.fillMaxWidth())
                     TechniqueLinks(c, onOpen, Modifier.fillMaxWidth())
@@ -472,29 +477,50 @@ private fun FigureCard(c: Coffee, modifier: Modifier) {
 }
 
 /**
+ * Estado del cronómetro. Se crea en la pantalla y no en la tarjeta, porque al girar el teléfono la receta
+ * puede pasar de una columna a dos, y la tarjeta cambia de lugar y perdería lo guardado.
+ */
+private class ShotTimer(ms: MutableLongState, startedAt: MutableLongState, buzzed: MutableIntState) {
+    /** Tiempo transcurrido, en milisegundos. */
+    var ms by ms
+    /** Momento en que se inició, según el reloj del sistema; 0 si está detenido. */
+    var startedAt by startedAt
+    /** Último tramo por el que ya se vibró, para no repetir al girar. */
+    var buzzed by buzzed
+    val running get() = startedAt != 0L
+}
+
+@Composable
+private fun rememberShotTimer() = ShotTimer(
+    rememberSaveable { mutableLongStateOf(0L) }, rememberSaveable { mutableLongStateOf(0L) }, rememberSaveable { mutableIntStateOf(0) },
+)
+
+/**
  * Cronómetro de extracción: un anillo que se llena, con el rango objetivo [shot] sombreado.
  * La vuelta completa dura 15 s más que el objetivo, para que se note cuando uno se pasa.
  */
 @Composable
-private fun TimerCard(shot: IntRange, modifier: Modifier) {
+private fun TimerCard(shot: IntRange, timer: ShotTimer, modifier: Modifier) {
     val p = LocalPalette.current
     val haptic = LocalHapticFeedback.current
-    var ms by remember { mutableLongStateOf(0L) }
-    var running by remember { mutableStateOf(false) }
+    val ms = timer.ms
+    val running = timer.running
     LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        // Cuenta con el reloj de la pantalla, así el anillo avanza fluido.
-        val start = withFrameMillis { it } - ms
-        while (running) withFrameMillis {
-            ms = it - start
-            if (ms >= 90_000L) running = false // si se olvida encendido, se detiene solo
+        // Cuenta desde el inicio real, así no pierde tiempo mientras la pantalla gira.
+        while (timer.running) withFrameMillis {
+            if (!timer.running) return@withFrameMillis // se detuvo justo antes de este cuadro
+            timer.ms = (SystemClock.elapsedRealtime() - timer.startedAt).coerceIn(0L, 90_000L)
+            if (timer.ms == 90_000L) timer.startedAt = 0L // si se olvida encendido, se detiene solo
         }
     }
     val s = (ms / 1000).toInt()
     // 0: falta tiempo. 1: en el rango. 2: se pasó.
     val zone = when { s < shot.first -> 0; s <= shot.last -> 1; else -> 2 }
     // Vibra al entrar y al salir del rango, para no tener que mirar el teléfono.
-    LaunchedEffect(zone) { if (running && zone > 0) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+    LaunchedEffect(zone) {
+        if (timer.running && zone > timer.buzzed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        timer.buzzed = zone
+    }
     val ring by animateColorAsState(if (zone == 2) p.ink2 else p.acc, tween(450), label = "anillo")
     val total = shot.last + 15f
     val status = when {
@@ -538,7 +564,7 @@ private fun TimerCard(shot: IntRange, modifier: Modifier) {
                         .background(if (idle) p.acc else p.surf)
                         .border(1.dp, if (idle) p.acc else p.line, CircleShape)
                         .clickable(role = Role.Button) {
-                            when { running -> running = false; ms > 0 -> ms = 0L; else -> running = true }
+                            when { timer.running -> timer.startedAt = 0L; timer.ms > 0 -> timer.ms = 0L; else -> timer.startedAt = SystemClock.elapsedRealtime() }
                         }
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                 )
@@ -774,7 +800,7 @@ private fun TechniqueScreen(t: Technique, from: String?, done: Set<Int>, onToggl
             if (t.cups.isNotEmpty()) ArtCard(t.cups, Modifier.fillMaxWidth())
             t.shot?.let {
                 RatioCard(it, Modifier.fillMaxWidth())
-                TimerCard(it, Modifier.fillMaxWidth())
+                TimerCard(it, rememberShotTimer(), Modifier.fillMaxWidth())
             }
             StepsCard(t.id, t.steps, null, false, done, onToggle, onReset, Modifier.fillMaxWidth())
             TipsCard(t.id, t.tips, t.steps.size + 2, Modifier.fillMaxWidth())

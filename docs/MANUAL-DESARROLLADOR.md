@@ -237,7 +237,7 @@ Las etiquetas se separan solas para no encimarse. En las bebidas con hielo no se
 
 ### Cronómetro
 
-`TimerCard` recibe el rango objetivo y cambia de mensaje según el tiempo: antes, dentro o después del rango. Vibra al entrar y al salir de él, y se detiene solo a los 90 segundos.
+`TimerCard` recibe el rango objetivo y cambia de mensaje según el tiempo: antes, dentro o después del rango. Vibra al entrar y al salir de él, y se detiene solo a los 90 segundos. Su estado (`ShotTimer`) se guarda en la pantalla, para que siga contando al girar el teléfono.
 
 ### Animaciones
 
@@ -306,7 +306,6 @@ Para cada versión:
 ## 9. Limitaciones conocidas
 
 - **Los pasos marcados se guardan por posición.** Si una actualización quita o reordena pasos, pueden quedar marcas en el paso equivocado.
-- **El cronómetro se reinicia al girar el teléfono**, porque su estado no se guarda.
 - **La cantidad solo multiplica los ingredientes.** Los pasos siguen describiendo una bebida, y la app lo avisa.
 - **Solo en español.** Para traducirla, además de `strings.xml`, hay que traducir las recetas, las técnicas y las etiquetas de los enums. Los enlaces a técnicas dependen de palabras en español.
 - **El nombre del paquete está repetido** en `shortcuts.xml` y `MainActivity.kt`. Si cambia `applicationId`, hay que actualizarlos.
