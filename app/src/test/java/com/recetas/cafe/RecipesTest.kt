@@ -32,7 +32,7 @@ class RecipesTest {
 
     @Test fun `ninguna receta deja llaves sin resolver`() {
         for (c in COFFEES) for (text in c.steps + c.ingredients) for (double in listOf(false, true)) {
-            assertFalse("${c.id}: $text", pick(text, double).any { it in "{|}" })
+            assertFalse("${c.id}: $text", scaled(pick(text, double), 2).any { it in "{|}[]" })
         }
     }
 
@@ -56,6 +56,27 @@ class RecipesTest {
             val text = pick(item, true)
             if (text.first().isDigit()) assertFalse("${c.id}: $text", times(text, 2) == text)
         }
+    }
+
+    @Test fun `scaled multiplica solo lo que va entre corchetes`() {
+        assertEquals("Vaporizar 600–750 ml de leche a 65 °C.", scaled("Vaporizar [200–250 ml] de leche a 65 °C.", 3))
+        assertEquals("Vaporizar 200 ml de leche.", scaled("Vaporizar [200 ml] de leche.", 1))
+        assertEquals("Poner 15 ml de jarabe.", scaled("Poner 15 ml de jarabe.", 3))
+    }
+
+    @Test fun `la leche de los pasos es la misma de los ingredientes`() {
+        val marked = Regex("""\[([^\]]+)\]""")
+        for (c in COFFEES) for (double in listOf(false, true)) for (step in c.steps.map { pick(it, double) }) {
+            val milk = marked.find(step)?.groupValues?.get(1) ?: continue
+            assertTrue("${c.id}: $milk", c.perDrink && c.ingredients.any { pick(it, double).startsWith("$milk de leche") })
+        }
+    }
+
+    @Test fun `la leche se reparte en jarras`() {
+        assertEquals(listOf(1, 1, 2, 6), listOf(1, 2, 3, 12).map { jugs(coffee("mocha"), true, it) }) // 200 ml cada uno
+        assertEquals(2, jugs(coffee("latte"), true, 2)) // hasta 560 ml
+        assertEquals(1, jugs(coffee("cortado"), false, 12)) // 360 ml
+        assertEquals(0, jugs(coffee("espresso"), true, 4))
     }
 
     // ---------- Búsqueda ----------
@@ -91,6 +112,26 @@ class RecipesTest {
         assertEquals(listOf("tec-leche", "tec-vegetales"), techniques("chai-latte"))
         assertEquals(listOf("tec-extraer"), techniques("affogato"))
         assertTrue(techniques("cold-brew").isEmpty())
+        for (c in COFFEES) assertEquals(c.id, if (c.brewer != null) listOf("tec-sin-maquina") else emptyList<String>(), techniques(c.id).filter { it == "tec-sin-maquina" || c.brewer != null })
+    }
+
+    // ---------- Cronómetro guiado ----------
+
+    @Test fun `cada segundo cae en su etapa`() {
+        val stages = coffee("v60").stages
+        for ((s, stage) in listOf(0 to 0, 14 to 0, 15 to 1, 44 to 1, 45 to 2, 179 to 4, 180 to 5, 999 to 5)) assertEquals("segundo $s", stage, stageAt(stages, s))
+    }
+
+    @Test fun `las etapas parten en cero y van en orden`() {
+        for (c in COFFEES.filter { it.stages.isNotEmpty() }) {
+            assertEquals(c.id, 0, c.stages.first().at)
+            assertTrue(c.id, c.stages.zipWithNext().all { (a, b) -> a.at < b.at })
+            assertTrue("${c.id}: un solo cronómetro", c.shot == null)
+        }
+    }
+
+    @Test fun `el reloj escribe minutos y segundos`() {
+        assertEquals(listOf("0:00", "0:09", "1:15", "4:30"), listOf(0, 9, 75, 270).map { clock(it) })
     }
 
     // ---------- Datos ----------
@@ -132,7 +173,7 @@ class RecipesTest {
     // ---------- Inglés ----------
 
     @Test fun `todo texto tiene su traduccion`() {
-        val texts = COFFEES.flatMap { c -> listOf(c.name, c.tagline) + c.steps + c.tips + c.ingredients + c.layers.map { it.label } + listOfNotNull(c.note) } +
+        val texts = COFFEES.flatMap { c -> listOf(c.name, c.tagline) + c.steps + c.tips + c.ingredients + c.layers.map { it.label } + c.stages.map { it.text } + listOfNotNull(c.note) } +
             TECHNIQUES.flatMap { t -> listOf(t.name, t.tagline) + t.steps + t.tips + t.panels.flatMap { listOf(it.title, it.detail) } } +
             TERMS.flatMap { (group, items) -> listOf(group) + items.flatMap { listOf(it.first, it.second) } } +
             Family.entries.map { it.spanish } + Vessel.entries.map { it.spanish } + Deco.entries.map { it.spanish } + Art.entries.map { it.spanish }
@@ -144,7 +185,7 @@ class RecipesTest {
         fun numbers(s: String) = Regex("""\d+""").findAll(s).map { it.value }.toList().sorted()
         for ((es, en) in ENGLISH) {
             assertEquals(es, numbers(es), numbers(en))
-            assertEquals(es, es.count { it == '{' }, en.count { it == '{' })
+            for (mark in "{[") assertEquals(es, es.count { it == mark }, en.count { it == mark })
         }
     }
 

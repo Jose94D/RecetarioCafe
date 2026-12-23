@@ -9,7 +9,7 @@ import java.text.Normalizer
 
 /** Grupos del menú, en el orden en que aparecen. */
 enum class Family(val spanish: String) {
-    Solo("Solo espresso"), Leche("Con leche"), Sabor("Con sabor"), Frio("Fríos");
+    Solo("Solo espresso"), Leche("Con leche"), Sabor("Con sabor"), Frio("Fríos"), Manual("Sin máquina");
 
     val title get() = spanish.tr()
 }
@@ -35,6 +35,12 @@ enum class Art(val spanish: String) {
     val label get() = spanish.tr()
 }
 
+/** Aparato de los métodos sin máquina. Si una receta lo tiene, se dibuja en lugar de la taza (ver Brewers.kt). */
+enum class Brewer { Press, V60, AeroPress, Moka }
+
+/** Una etapa del cronómetro guiado: qué hacer desde el segundo [at]. */
+data class Stage(val at: Int, val text: String)
+
 /** Líquidos e ingredientes que forman las capas, cada uno con su color. */
 enum class Liquid(val color: Color) {
     Esp(Color(0xFF3A2016)),
@@ -50,6 +56,8 @@ enum class Liquid(val color: Color) {
     IceCream(Color(0xFFF8EED8)),
     ColdBrew(Color(0xFF4A2B1B)),
     Tonic(Color(0xFFE4ECDD)),
+    Brewed(Color(0xFF4A2B1B)),
+    Grounds(Color(0xFF8A5A3C)),
 }
 
 /** Color de la salsa de caramelo que adorna la bebida. */
@@ -77,7 +85,7 @@ data class Coffee(
     val scale: Float,
     /** Capas de abajo hacia arriba. */
     val layers: List<Layer>,
-    /** Pasos en orden. Admiten opciones {simple|doble}. */
+    /** Pasos en orden. Admiten opciones {simple|doble} y, entre corchetes, la leche que se vaporiza junta (ver [scaled]). */
     val steps: List<String>,
     /** Nota que aparece bajo los pasos. */
     val note: String? = null,
@@ -93,6 +101,9 @@ data class Coffee(
     val ingredients: List<String> = emptyList(),
     /** Con false, la receta rinde una tanda completa y no se muestra el selector de cantidad. */
     val perDrink: Boolean = true,
+    val brewer: Brewer? = null,
+    /** Etapas del cronómetro guiado, en orden y desde el segundo 0. La última marca el final. Vacía si no lleva. */
+    val stages: List<Stage> = emptyList(),
 )
 
 /** Ingrediente que comparten casi todas las recetas. */
@@ -135,6 +146,31 @@ private val Amount = Regex("""^(\d+)(–(\d+))?(?= (g|ml) )""")
 fun times(item: String, n: Int) = Amount.replace(item) { m ->
     "${m.groupValues[1].toInt() * n}" + m.groupValues[3].let { if (it.isEmpty()) "" else "–${it.toInt() * n}" }
 }
+
+/** Reconoce lo que se prepara junto para todas las bebidas: "[200 ml]". */
+private val Together = Regex("""\[([^\]]+)\]""")
+
+/**
+ * Multiplica por [n] la leche marcada con corchetes en un paso, y quita los corchetes. Lo demás se repite en cada bebida.
+ * Ejemplo con n = 2: "Vaporizar [200 ml] de leche" da "Vaporizar 400 ml de leche".
+ */
+fun scaled(step: String, n: Int) = Together.replace(step) { times(it.groupValues[1] + " ", n).trimEnd() }
+
+/** Leche fría que cabe en una jarra de 600 ml dejando lugar para la espuma. */
+const val JUG = 400
+
+/** En cuántas jarras hay que vaporizar la leche de una receta para [n] bebidas; 0 si sus pasos no dicen cuánta lleva. */
+fun jugs(c: Coffee, double: Boolean, n: Int): Int {
+    val milk = c.steps.firstNotNullOfOrNull { Together.find(pick(it, double)) } ?: return 0
+    val most = Regex("""\d+""").findAll(milk.value).last().value.toInt() * n // de un rango, la medida mayor
+    return (most + JUG - 1) / JUG
+}
+
+/** Posición de la etapa que corresponde al segundo [s]. */
+fun stageAt(stages: List<Stage>, s: Int) = stages.indexOfLast { it.at <= s }
+
+/** Escribe segundos como reloj: 75 da "1:15". */
+fun clock(s: Int) = "${s / 60}:${"${s % 60}".padStart(2, '0')}"
 
 /** Las recetas en el idioma actual. Es lo que usan las pantallas. */
 val recipes get() = if (english) RECIPES_EN else COFFEES
@@ -231,7 +267,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Extraer un espresso {simple|doble} en el vaso.",
-            "Vaporizar leche con poca espuma.",
+            "Vaporizar {[30 ml]|[60 ml]} de leche con poca espuma.",
             "Agregar la misma cantidad de leche que de café (1:1), con una capa fina de espuma.",
         ),
         startDouble = false,
@@ -250,7 +286,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Extraer un ristretto {simple|doble} en el vaso.",
-            "Vaporizar un poco de leche con microespuma fina, a unos 55–60 °C.",
+            "Vaporizar [60–90 ml] de leche con microespuma fina, a unos 55–60 °C.",
             "Verter hasta llenar el vaso y terminar con un pequeño corazón.",
         ),
         art = Art.Heart,
@@ -271,7 +307,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Extraer un doble ristretto (o doble espresso) en la taza.",
-            "Vaporizar unos 120 ml de leche con espuma muy fina (≈5 mm), sin burbujas.",
+            "Vaporizar unos [120 ml] de leche con espuma muy fina (≈5 mm), sin burbujas.",
             "Verter desde cerca y rápido: superficie lisa, brillante, casi sin espuma visible.",
         ),
         art = Art.Heart,
@@ -292,7 +328,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Extraer un espresso {simple|doble} en la taza.",
-            "Vaporizar leche con espuma abundante (que crezca cerca de un tercio).",
+            "Vaporizar [120–150 ml] de leche con espuma abundante (que crezca cerca de un tercio).",
             "Verter la leche y terminar con 2–3 cm de espuma.",
             "Opcional: cacao o canela encima.",
         ),
@@ -313,7 +349,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Extraer un espresso {simple|doble} en la taza.",
-            "Vaporizar 180–280 ml de leche con espuma fina.",
+            "Vaporizar [180–280 ml] de leche con espuma fina.",
             "Verter desde unos 10 cm hasta llenar dos tercios.",
             "Acercar la jarra y terminar con ≈1 cm de espuma (aquí se hace el arte latte).",
         ),
@@ -333,7 +369,7 @@ val COFFEES = listOf(
             Layer(.7f, .92f, Liquid.Foam, "Espuma"),
         ),
         listOf(
-            "Vaporizar 200–250 ml de leche con espuma media y verterla en el vaso.",
+            "Vaporizar [200–250 ml] de leche con espuma media y verterla en el vaso.",
             "Dejar reposar unos segundos para que suba la espuma.",
             "Verter un espresso {simple|doble} lento, por el centro.",
             "Quedan tres capas: leche abajo, café al medio, espuma arriba.",
@@ -355,7 +391,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Poner 15 ml (1 cucharada) de jarabe de vainilla al fondo del vaso.",
-            "Vaporizar 250 ml de leche con espuma media y verterla sobre el jarabe.",
+            "Vaporizar [250 ml] de leche con espuma media y verterla sobre el jarabe.",
             "Verter un espresso doble lentamente por el centro, para que manche la leche.",
             "Decorar con salsa de caramelo en cuadrícula y un círculo en el borde.",
             "Servir sin revolver: el cliente lo mezcla.",
@@ -378,7 +414,7 @@ val COFFEES = listOf(
         listOf(
             "Poner 20–30 ml de salsa de chocolate en la taza.",
             "Extraer un espresso doble encima y revolver hasta integrar.",
-            "Vaporizar unos 200 ml de leche con espuma fina y verter como un latte.",
+            "Vaporizar unos [200 ml] de leche con espuma fina y verter como un latte.",
             "Opcional: crema batida y cacao encima.",
         ),
         tips = listOf(
@@ -396,7 +432,7 @@ val COFFEES = listOf(
         ),
         listOf(
             "Poner el concentrado de chai en la taza (según la marca, unos 60–100 ml).",
-            "Vaporizar unos 200 ml de leche con espuma media y verter.",
+            "Vaporizar unos [200 ml] de leche con espuma media y verter.",
             "Espolvorear canela.",
         ),
         note = "Dirty chai: agrega un espresso simple.",
@@ -489,5 +525,110 @@ val COFFEES = listOf(
             "Un café de tueste claro y frutal combina mejor con el amargor de la tónica.",
         ),
         ingredients = listOf(Grind, "150 ml de agua tónica", "Hielo", "Rodaja de naranja o limón (opcional)"),
+    ),
+    Coffee(
+        "prensa", "Prensa francesa", Family.Manual, "Con cuerpo y sin filtro de papel. Para dos tazas.", "450 ml", Vessel.Taza, 1f,
+        listOf(Layer(0f, .16f, Liquid.Grounds, "Café molido"), Layer(.16f, .7f, Liquid.Brewed, "Café")),
+        listOf(
+            "Calentar la jarra con agua caliente y botarla.",
+            "Poner 30 g de café molido grueso en la jarra.",
+            "Iniciar el cronómetro y verter 500 ml de agua a 93–96 °C, mojando todo el café.",
+            "A los 30 segundos, revolver suave y poner la tapa sin bajar el émbolo.",
+            "A los 4 minutos, bajar el émbolo lento y parejo.",
+            "Servir enseguida: si se queda en la jarra, sigue extrayendo y amarga.",
+        ),
+        shot = null,
+        tips = listOf(
+            "Si cuesta mucho bajar el émbolo, no lo fuerces: el café está muy fino. Súbelo un poco y vuelve a bajar despacio.",
+            "Un poco de sedimento en el fondo es normal: deja el último sorbo en la taza.",
+        ),
+        ingredients = listOf("30 g de café molido grueso", "500 ml de agua a 93–96 °C"),
+        perDrink = false,
+        brewer = Brewer.Press,
+        stages = listOf(
+            Stage(0, "Vierte los 500 ml y moja todo el café."),
+            Stage(30, "Revuelve suave y pon la tapa, sin bajar el émbolo."),
+            Stage(45, "Espera: el café se está infusionando."),
+            Stage(240, "Baja el émbolo lento y parejo."),
+            Stage(270, "Listo: sirve enseguida."),
+        ),
+    ),
+    Coffee(
+        "v60", "V60", Family.Manual, "Filtrado a mano: limpio, ligero y aromático.", "220 ml", Vessel.Taza, 1f,
+        listOf(Layer(0f, .34f, Liquid.Brewed, "Café"), Layer(.34f, .62f, Liquid.Grounds, "Café molido"), Layer(.62f, .8f, Liquid.Water, "Agua")),
+        listOf(
+            "Poner el filtro de papel, enjuagarlo con agua caliente y botar esa agua.",
+            "Agregar 15 g de café de molienda media-fina y nivelar.",
+            "Iniciar el cronómetro y verter 45 ml de agua a 92–96 °C. Esperar hasta los 45 segundos.",
+            "Verter en círculos, lento, hasta llegar a 150 ml.",
+            "Al minuto y 15 segundos, verter hasta llegar a 250 ml.",
+            "Dejar que termine de caer, cerca de los 3 minutos, y retirar el filtro.",
+        ),
+        shot = null,
+        tips = listOf(
+            "Pon la jarra sobre una balanza: 1 ml de agua pesa 1 g, así sabes cuánto llevas.",
+            "Si termina antes de 2:30, muele más fino; si pasa de 3:30, más grueso.",
+            "Vierte sobre el café y no sobre el papel: por el borde el agua pasa sin extraer.",
+        ),
+        ingredients = listOf("15 g de café de molienda media-fina", "250 ml de agua a 92–96 °C", "Un filtro de papel para V60"),
+        perDrink = false,
+        brewer = Brewer.V60,
+        stages = listOf(
+            Stage(0, "Vierte 45 ml y moja todo el café."),
+            Stage(15, "Espera: el café suelta gas."),
+            Stage(45, "Vierte en círculos hasta 150 ml."),
+            Stage(75, "Vierte hasta 250 ml."),
+            Stage(105, "Deja que termine de caer."),
+            Stage(180, "Listo: retira el filtro y sirve."),
+        ),
+    ),
+    Coffee(
+        "aeropress", "AeroPress", Family.Manual, "Rápida, suave y fácil de limpiar.", "200 ml", Vessel.Taza, 1f,
+        listOf(Layer(0f, .24f, Liquid.Brewed, "Café"), Layer(.24f, .52f, Liquid.Grounds, "Café molido"), Layer(.52f, .7f, Liquid.Water, "Agua")),
+        listOf(
+            "Poner el filtro de papel en la tapa, enjuagarlo y enroscarla al tubo.",
+            "Apoyar el tubo en una taza firme y agregar 15 g de café de molienda media-fina.",
+            "Iniciar el cronómetro y verter 220 ml de agua a 85–90 °C.",
+            "Revolver 10 segundos y poner el émbolo arriba, para que no gotee.",
+            "Al minuto y medio, bajar el émbolo suave, en unos 30 segundos.",
+            "Parar al oír el siseo del aire y servir.",
+        ),
+        shot = null,
+        tips = listOf(
+            "Usa una taza resistente y de boca ancha: al bajar el émbolo haces fuerza sobre ella.",
+            "Si queda muy intenso, agrégale agua caliente en la taza.",
+        ),
+        ingredients = listOf("15 g de café de molienda media-fina", "220 ml de agua a 85–90 °C", "Un filtro de papel para AeroPress"),
+        perDrink = false,
+        brewer = Brewer.AeroPress,
+        stages = listOf(
+            Stage(0, "Vierte los 220 ml."),
+            Stage(15, "Revuelve 10 segundos."),
+            Stage(25, "Pon el émbolo arriba y espera."),
+            Stage(90, "Baja el émbolo suave."),
+            Stage(120, "Listo: para al oír el siseo."),
+        ),
+    ),
+    Coffee(
+        "moka", "Moka", Family.Manual, "La cafetera italiana: corta, intensa y al fuego.", "120 ml", Vessel.Taza, 1f,
+        listOf(Layer(0f, .3f, Liquid.Water, "Agua"), Layer(.3f, .42f, Liquid.Grounds, "Café molido"), Layer(.42f, .68f, Liquid.Brewed, "Café")),
+        listOf(
+            "Llenar la base con 150 ml de agua caliente, sin tapar la válvula.",
+            "Llenar el embudo con 15–17 g de café de molienda media-fina, al ras y sin apretar.",
+            "Enroscar firme, sujetando la base con un paño porque está caliente.",
+            "Poner a fuego medio-bajo con la tapa abierta.",
+            "Retirar del fuego cuando el chorro se aclare y empiece a burbujear.",
+            "Enfriar la base con un paño húmedo, revolver y servir.",
+        ),
+        note = "Medidas para una moka de 3 tazas. En otra, llena la base hasta la válvula y el embudo al ras.",
+        shot = null,
+        tips = listOf(
+            "No aprietes el café ni uses molienda de espresso: el agua no pasa y sube la presión.",
+            "Revisa que la válvula esté limpia: es la que libera la presión si algo se tapa.",
+            "Si sale amargo, baja el fuego y retírala antes.",
+        ),
+        ingredients = listOf("15–17 g de café de molienda media-fina", "150 ml de agua caliente"),
+        perDrink = false,
+        brewer = Brewer.Moka,
     ),
 )

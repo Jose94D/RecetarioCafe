@@ -38,10 +38,16 @@
         <item quantity="one">%d drink</item>
         <item quantity="other">%d drinks</item>
     </plurals>
-    <string name="count_note">Total for all of them. The steps below are for one.</string>
+    <string name="count_note">Total for all of them.</string>
+    <string name="note_add">+ Add a note</string>
+    <string name="note_title">My note</string>
+    <string name="note_hint">For example: grinder at 12, 18.5 g</string>
     <string name="dose_single">Single</string>
     <string name="dose_double">Double</string>
     <string name="steps_title">Method</string>
+    <string name="steps_shared">For %d drinks: the milk you steam is the total; repeat everything else for each one.</string>
+    <string name="steps_repeat">For %d drinks: repeat the steps for each one.</string>
+    <string name="steps_jugs">Steam it in %1$d batches: a 600 ml jug holds about %2$d ml.</string>
     <string name="steps_reset">Start over</string>
     <string name="steps_reset_action">Uncheck all steps</string>
     <string name="tips_title">Barista tips</string>
@@ -84,6 +90,23 @@
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stop</string>
     <string name="timer_reset">Reset</string>
+
+    <!-- Cronómetro guiado de los métodos sin máquina -->
+    <string name="brew_idle">Start it as you begin to pour.</string>
+    <string name="brew_total">of %s</string>
+    <string name="brew_next">In %1$s: %2$s</string>
+
+    <!-- Recordatorio del cold brew -->
+    <string name="reminder_title">Reminder</string>
+    <string name="reminder_idle">Turn it on when the jar goes in the fridge. You can close the app.</string>
+    <string name="reminder_start">Remind me in %d hours</string>
+    <string name="reminder_set">We\'ll let you know on %s, when it\'s ready to filter.</string>
+    <string name="reminder_cancel">Cancel reminder</string>
+    <string name="reminder_blocked">Android is blocking this app\'s notifications, so we can\'t remind you.</string>
+    <string name="reminder_settings">Open settings</string>
+    <string name="reminder_channel">Brewing reminders</string>
+    <string name="reminder_ready">Your cold brew is ready to filter</string>
+    <string name="reminder_ready_detail">It has had 12 hours. You can leave it for up to 18 for more flavour.</string>
 
     <!-- Acerca de -->
     <string name="about_title">About</string>

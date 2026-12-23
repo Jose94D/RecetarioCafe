@@ -9,9 +9,9 @@
   <a href="docs/MANUAL-DESARROLLADOR.md">Manual del desarrollador</a>
 </p>
 
-App Android con recetas de **cafetería** para preparar en casa o detrás de la barra. Reúne 19 bebidas paso a paso, con sus medidas, un cronómetro de extracción y las técnicas básicas del barista. Está en **español e inglés**.
+App Android con recetas de **cafetería** para preparar en casa o detrás de la barra. Reúne 23 bebidas paso a paso, con sus medidas, cronómetros y las técnicas básicas del barista. Incluye métodos sin máquina: prensa francesa, V60, AeroPress y moka. Está en **español e inglés**.
 
-Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los pasos marcados se guardan en el dispositivo. Internet solo se usa al abrir **Acerca de**, para buscar una versión nueva y descargarla.
+Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos, las notas y los pasos marcados se guardan en el dispositivo. Internet solo se usa al abrir **Acerca de**, para buscar una versión nueva y descargarla.
 
 > Para usar la app, el punto de partida es [Instalar](#instalar). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
 
@@ -57,7 +57,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 
 **Ya funcionan:**
 
-- **19 recetas** en cuatro familias, cada una con ingredientes, pasos y consejos del barista:
+- **23 recetas** en cinco familias, cada una con ingredientes, pasos y consejos del barista:
 
   | Familia | Bebidas |
   |---|---|
@@ -65,13 +65,17 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
   | Con leche | Macchiato, cortado, piccolo, flat white, capuchino, latte, latte macchiato |
   | Con sabor | Caramel macchiato, mocha, chai latte, café bombón, affogato |
   | Fríos | Latte helado, cold brew, espresso tonic |
+  | Sin máquina | Prensa francesa, V60, AeroPress, moka |
 
 - **Tazas ilustradas:** cada bebida se dibuja con sus capas, su vapor y su arte latte (corazón, tulipán o roseta).
 - **Cronómetro de extracción** con el tiempo objetivo de cada bebida: indica cuándo cortar y, al detenerlo, si quedó corto o largo y cómo corregir la molienda.
+- **Cronómetro guiado** para prensa francesa, V60 y AeroPress: dice qué hacer en cada momento, cuánto falta para la etapa siguiente y vibra al cambiar.
+- **Recordatorio del cold brew:** avisa con una notificación cuando se cumplen las 12 horas de reposo, aunque la app esté cerrada.
 - **Simple o doble:** al cambiar la dosis se ajustan los ingredientes y los pasos.
-- **Cantidad:** multiplica los ingredientes para preparar hasta 12 bebidas.
-- **Técnicas básicas:** nueve fichas con dibujos explicativos, desde moler y dosificar hasta el latte art, las leches vegetales y la limpieza. Cada receta enlaza a las que necesita.
+- **Cantidad:** calcula los ingredientes para preparar hasta 12 bebidas, la leche que se vaporiza en total y en cuántas jarras.
+- **Técnicas básicas:** diez fichas con dibujos explicativos, desde moler y dosificar hasta el latte art, las leches vegetales, el café sin máquina y la limpieza. Cada receta enlaza a las que necesita.
 - **Calculadora 1:2:** según los gramos de café, indica cuánto espresso debe caer en la taza.
+- **Nota personal:** guarda tu ajuste en cada receta, como el punto del molino o los gramos.
 - **Favoritos:** marca tus bebidas con la estrella y fíltralas en el menú.
 - **Pensada para manos ocupadas:** la pantalla no se apaga durante la preparación y los pasos marcados se conservan.
 - **Actualizaciones:** en **Acerca de**, la app avisa si hay una versión nueva en GitHub, muestra sus novedades y con un botón la descarga y abre el instalador.
@@ -85,7 +89,8 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 ## Privacidad
 
 - La app no pide acceso a ubicación, cámara, micrófono ni archivos, y no tiene analítica ni anuncios.
-- Los favoritos y los pasos marcados se guardan en el teléfono.
+- El permiso de notificaciones es opcional: solo se pide al activar el recordatorio del cold brew.
+- Los favoritos, las notas y los pasos marcados se guardan en el teléfono.
 - Internet solo se usa al abrir **Acerca de**, para preguntarle a GitHub si hay una versión nueva, y para descargarla si aceptas. La app no envía datos tuyos; como en cualquier visita, GitHub ve la dirección IP.
 
 ## Tecnología
@@ -94,7 +99,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 |---|---|
 | Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) |
 | Ilustraciones y animaciones | Dibujadas en código con Canvas, sin imágenes |
-| Datos | Recetas en el código; favoritos y pasos en SharedPreferences |
+| Datos | Recetas en el código; favoritos, notas y pasos en SharedPreferences |
 | Tipografía | [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) (licencia SIL OFL 1.1) |
 | Pruebas | JUnit 4 |
 | Android mínimo | 8.0 (API 26) |
@@ -107,7 +112,7 @@ Requiere Android 8.0 o superior.
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
-Para actualizar, usa el botón de **Acerca de** o instala el `.apk` nuevo encima del anterior: los favoritos se conservan. Si tenías una versión compilada por ti, Android pedirá desinstalarla antes, porque está firmada con otra llave.
+Para actualizar, usa el botón de **Acerca de** o instala el `.apk` nuevo encima del anterior: los favoritos y las notas se conservan. Si tenías una versión compilada por ti, Android pedirá desinstalarla antes, porque está firmada con otra llave.
 
 ## Compilar
 
@@ -133,7 +138,8 @@ app/src/main/java/com/recetas/cafe/
 ├── Intro.kt                 Animación de inicio
 ├── Screens.kt               Menú, receta, técnicas y cronómetro
 ├── Cup.kt                   Dibujo de las tazas
-├── Recipes.kt               Las 19 recetas, el buscador y las cantidades
+├── Brewers.kt               Dibujo de la prensa, el V60, la AeroPress y la moka
+├── Recipes.kt               Las 23 recetas, el buscador y las cantidades
 ├── Techniques.kt            Las técnicas y el glosario
 ├── Drawings.kt              Dibujos que explican las técnicas
 ├── Language.kt              El idioma y la traducción de recetas y técnicas al inglés

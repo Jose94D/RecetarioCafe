@@ -297,7 +297,7 @@ private fun AboutCard(label: String, value: String, below: @Composable () -> Uni
 
 /** Botón en cápsula; relleno si es la acción principal. */
 @Composable
-private fun PillButton(text: String, primary: Boolean = false, onClick: () -> Unit) {
+fun PillButton(text: String, primary: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
     Text(
         text, fontSize = 15.sp, color = if (primary) p.surf else p.ink2,

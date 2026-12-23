@@ -36,6 +36,7 @@ fun Coffee.techniques(): List<Technique> {
             "tec-extraer" -> shot != null
             "tec-leche", "tec-vegetales" -> says("vaporizar")
             "tec-latte-art" -> art != Art.None
+            "tec-sin-maquina" -> brewer != null
             else -> false
         }
     }
@@ -211,6 +212,27 @@ val TECHNIQUES = listOf(
             Panel("Desde alto", "A unos 10 cm: la leche se hunde.") { drawArtPour(it, 0) },
             Panel("Acercar", "Casi tocando: aparece el blanco.") { drawArtPour(it, 1) },
             Panel("Cruzar", "Subir la jarra y cortar el dibujo.") { drawArtPour(it, 2) },
+        ),
+    ),
+    Technique(
+        "tec-sin-maquina", "Café sin máquina", "Molienda, agua y proporción para los métodos a mano.",
+        listOf(
+            "Elegir la molienda: gruesa para la prensa francesa; media-fina para V60, AeroPress y moka.",
+            "Usar agua limpia y sin olor: es casi todo lo que hay en la taza.",
+            "Calentar el agua: hervirla y esperar unos 30 segundos la deja cerca de 95 °C.",
+            "Pesar: unos 60 g de café por litro de agua, es decir, 15 g para 250 ml.",
+            "Mojar primero todo el café: si está fresco, burbujea y suelta gas.",
+            "Medir el tiempo desde el primer chorro de agua.",
+        ),
+        listOf(
+            "Ácido y aguado: muele más fino o dale más tiempo. Amargo y seco: muele más grueso o dale menos.",
+            "Más café por litro lo hace más intenso, no más amargo. Ajusta de a 1 g por taza.",
+            "Para tuestes oscuros usa agua menos caliente, entre 85 y 90 °C: amargan menos.",
+        ),
+        panels = listOf(
+            Panel("Moler", "Gruesa para prensa, media-fina para el resto.") { drawTwoGrinds(it) },
+            Panel("Calentar", "Hervir y esperar 30 segundos.") { drawKettle(it) },
+            Panel("Pesar", "15 g de café para 250 ml.") { drawRatio(it) },
         ),
     ),
     Technique(

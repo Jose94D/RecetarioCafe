@@ -49,14 +49,16 @@ Es una app de una sola actividad, hecha con Jetpack Compose. No tiene base de da
 
 | Archivo | Responsabilidad |
 |---|---|
-| `MainActivity.kt` | Punto de entrada. Traduce los atajos del ícono a la pantalla inicial |
+| `MainActivity.kt` | Punto de entrada. Traduce los atajos del ícono y la notificación a la pantalla inicial |
 | `Screens.kt` | Navegación (`App`), las pantallas principales y sus tarjetas, incluido el cronómetro |
 | `Recipes.kt` | Modelo `Coffee`, las recetas, el buscador y el cálculo de dosis y cantidades |
 | `Techniques.kt` | Modelo `Technique`, las técnicas, el glosario y los enlaces desde las recetas |
 | `Drawings.kt` | Dibujos que explican las técnicas |
 | `Language.kt` | El idioma y la traducción al inglés de recetas, técnicas y glosario |
 | `About.kt` | Pantalla "Acerca de" y actualización desde GitHub |
+| `Reminder.kt` | Recordatorio del cold brew: alarma, notificación y tarjeta |
 | `Cup.kt` | Dibujo de las tazas: capas, vapor, decoración y arte latte |
+| `Brewers.kt` | Dibujo de los aparatos sin máquina, en el lugar de la taza |
 | `Intro.kt` | Animación de inicio |
 | `Theme.kt` | Colores claros y oscuros, tipografía y curva de animación |
 
@@ -88,6 +90,8 @@ Todo está en `SharedPreferences`, en el archivo `pasos`:
 | Clave | Valor |
 |---|---|
 | `favoritos` | Conjunto con los `id` de las bebidas favoritas |
+| `nota-` y el `id` de la receta | Nota personal, de hasta 200 letras. La lee y guarda `NoteCard` |
+| `aviso-cold-brew` | Hora del recordatorio, en milisegundos. Se borra al avisar o cancelar |
 | `<id>` de una receta o técnica | Conjunto con los pasos marcados, contados desde 0 |
 
 > **No cambies el `id` de una receta o técnica ya publicada:** quienes usan la app perderían su favorito y sus pasos marcados.
@@ -114,7 +118,7 @@ Todo está en `SharedPreferences`, en el archivo `pasos`:
 
 ### Reglas de escritura
 
-Estas tres convenciones hacen funcionar la receta. Si no se siguen, la app no falla, pero muestra datos equivocados.
+Estas cuatro convenciones hacen funcionar la receta. Si no se siguen, la app no falla, pero muestra datos equivocados.
 
 **1. Simple o doble: `{simple|doble}`.** Vale en pasos e ingredientes, y hace aparecer el selector.
 
@@ -132,7 +136,14 @@ Extraer {25–30 ml|36–40 ml}  →  simple: "Extraer 25–30 ml"  ·  doble: "
 | `Leche (200 ml)` | Sin cambios: la medida no está al inicio |
 | `120-150 ml de leche` | Sin cambios: guion corto |
 
-**3. Las palabras de los pasos crean los enlaces a técnicas.** Lo decide `Coffee.techniques()`:
+**3. La leche que se vaporiza va entre corchetes en el paso.** Es lo único de los pasos que se multiplica por la cantidad, porque se prepara junta. Debe ser la misma medida del ingrediente.
+
+```text
+Vaporizar [200 ml] de leche  →  con cantidad 3: "Vaporizar 600 ml de leche"
+Poner 15 ml de jarabe        →  igual: se repite en cada bebida
+```
+
+**4. Las palabras de los pasos crean los enlaces a técnicas.** Lo decide `Coffee.techniques()`:
 
 | Si la receta… | Enlaza a |
 |---|---|
@@ -193,6 +204,15 @@ El menú, el buscador, los favoritos, el dibujo y los enlaces se actualizan solo
 3. Mírala en el teléfono, en los dos idiomas y en modo claro y oscuro.
 4. Actualiza el número de recetas del README.
 
+### Agregar un método sin máquina
+
+Es una receta más, de la familia `Manual`, con dos datos propios:
+
+- `brewer` elige el aparato que se dibuja. Uno nuevo va en el enum `Brewer` y necesita en `Brewers.kt` su contorno (`inside`) y sus piezas (`drawBrewer`). Se dibuja en 100 × 100, y las capas usan esa misma altura.
+- `stages` son las etapas del cronómetro guiado: `Stage(segundo, "Qué hacer.")`. Parten en 0, van en orden y la última marca el final. Si el tiempo no es fijo, como en la moka, déjala vacía.
+
+Usa `shot = null`, porque lleva un solo cronómetro, y `perDrink = false`, porque los tiempos dependen de la cantidad.
+
 ### Agregar una técnica o un término
 
 - **Técnica:** añade un `Technique` a `TECHNIQUES`, en `Techniques.kt`, con sus tres `panels`. Cada dibujo es una función de `Drawings.kt` que pinta en un cuadro de 100 × 100; reutiliza sus piezas, como `metalRect`, `arrow` o `shotCup`. Para enlazarla desde recetas, agrega su regla en `Coffee.techniques()`.
@@ -231,7 +251,9 @@ Son funciones puras, en `Recipes.kt`:
 | `times(ingrediente, n)` | Multiplica la medida inicial |
 | `matchesAll(búsqueda, partes)` | Exige todas las palabras, en cualquier orden, sin distinguir tildes ni mayúsculas |
 
-Un ingrediente en pantalla es `times(pick(item, double), count)`: primero la dosis, después la cantidad.
+Un ingrediente en pantalla es `times(pick(item, double), count)`: primero la dosis, después la cantidad. Un paso es `scaled(pick(step, double), count)`, que solo multiplica lo que va entre corchetes.
+
+`jugs` calcula en cuántas jarras vaporizar la leche, con unos 400 ml (`JUG`) en cada una.
 
 ### Dibujo de la taza
 
@@ -245,6 +267,16 @@ Las etiquetas se separan solas para no encimarse. En las bebidas con hielo no se
 ### Cronómetro
 
 `TimerCard` recibe el rango objetivo y cambia de mensaje según el tiempo: antes, dentro o después del rango. Vibra al entrar y al salir de él, y se detiene solo a los 90 segundos. Su estado (`ShotTimer`) se guarda en la pantalla, para que siga contando al girar el teléfono.
+
+`BrewTimerCard` es el cronómetro guiado de los métodos sin máquina: muestra la etapa actual, la siguiente y cuánto falta, vibra en cada cambio y se detiene en la última. Los dos usan `TimerFrame`, que tiene el conteo, la vibración, el anillo y el botón.
+
+### Recordatorio del cold brew
+
+`Reminder` guarda la hora y programa el aviso; `ReminderReceiver` lo entrega. Todo pasa por `sync()`: si la hora llegó, avisa; si falta, programa las alarmas. También se llama al reiniciar el teléfono y al actualizar la app, porque Android borra las alarmas en esos casos.
+
+Hay dos alarmas para la misma hora y ninguna es exacta, para no pedir un permiso especial. Una tiene 10 minutos de margen, pero espera si el teléfono está en reposo profundo; la otra lo despierta, con hasta una hora de margen. La primera que llega avisa y borra la hora, así que la segunda no hace nada.
+
+El permiso de notificaciones se pide solo al tocar el botón. Si está rechazado, la tarjeta ofrece abrir los ajustes.
 
 ### Actualizaciones
 
@@ -260,7 +292,7 @@ Las recetas y técnicas se escriben en español y se traducen con el mapa `ENGLI
 
 - Al abrir, `MainActivity` aplica el idioma elegido en "Acerca de" o, si no se eligió, el del teléfono: español si está en español e inglés en cualquier otro caso. Al cambiarlo, la pantalla se crea de nuevo.
 - Las pantallas usan `recipes`, `techniques` y `terms`, que vienen en el idioma actual. `COFFEES`, `TECHNIQUES` y `TERMS` son siempre los originales.
-- Los favoritos y los pasos marcados se guardan por `id`, así que no dependen del idioma.
+- Los favoritos, las notas y los pasos marcados se guardan por `id`, así que no dependen del idioma.
 - Las técnicas de cada receta se deducen siempre del texto en español.
 - Si cambias un texto en español, cambia también su clave en `ENGLISH`: sin ella, se vería en español. Las pruebas lo detectan.
 
@@ -284,7 +316,7 @@ Las recetas y técnicas se escriben en español y se traducen con el mapa `ENGLI
 
 ## 7. Pruebas
 
-Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 27 y corren en el computador, sin emulador.
+Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 33 y corren en el computador, sin emulador.
 
 | Grupo | Qué protege |
 |---|---|
@@ -292,6 +324,7 @@ Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 27 y corren e
 | Cantidad | Que se multipliquen las medidas, y solo ellas |
 | Búsqueda | Tildes, mayúsculas y varias palabras |
 | Enlaces | Que cada receta lleve a sus técnicas |
+| Cronómetro guiado | Que cada segundo caiga en su etapa y que las etapas estén en orden |
 | Datos | Identificadores únicos, fichas completas con sus dibujos, términos ordenados y capas que encajan |
 | Inglés | Que nada quede sin traducir, que coincidan números y opciones, y que búsqueda, cantidades y enlaces funcionen igual |
 | Actualizaciones | Comparación de versiones y novedades del release |
@@ -302,14 +335,16 @@ No cubren pantallas ni animaciones. Antes de publicar, revisa a mano:
 - [ ] Una receta con arte latte, una con hielo y una sin cronómetro (chai latte)
 - [ ] Simple, doble y varias bebidas
 - [ ] El cronómetro completo, incluida la vibración (en un teléfono real)
-- [ ] Favoritos y pasos marcados, después de cerrar y abrir la app
+- [ ] El cronómetro guiado de un método sin máquina, hasta el final
+- [ ] Favoritos, notas y pasos marcados, después de cerrar y abrir la app
 - [ ] El botón atrás: receta → técnica → receta → menú
 - [ ] Los dos atajos del ícono
+- [ ] El recordatorio del cold brew: aceptar y rechazar el permiso, cancelar, y que llegue con la app cerrada
 - [ ] Acerca de, con y sin conexión
 - [ ] Cambiar de idioma y volver a abrir la app
 - [ ] Modo oscuro, letra grande y pantalla horizontal
 
-Para probar como si fuera la primera vez, borra los datos de la app. **Esto elimina los favoritos y pasos marcados de ese dispositivo:**
+Para probar como si fuera la primera vez, borra los datos de la app. **Esto elimina los favoritos, notas y pasos marcados de ese dispositivo:**
 
 ```bash
 adb shell pm clear com.recetas.cafe
@@ -351,7 +386,7 @@ La [página del proyecto](https://jose94d.github.io/RecetarioCafe/) es `docs/ind
 ## 9. Limitaciones conocidas
 
 - **Los pasos marcados se guardan por posición.** Si una actualización quita o reordena pasos, pueden quedar marcas en el paso equivocado.
-- **La cantidad solo multiplica los ingredientes.** Los pasos siguen describiendo una bebida, y la app lo avisa.
+- **La cantidad solo cambia los ingredientes y la leche de los pasos.** El resto se describe para una bebida, y la app avisa que se repite.
 - **Los atajos del ícono siguen el idioma del teléfono,** no el elegido en "Acerca de": sus textos los muestra Android. Lo mismo pasa con el nombre bajo el ícono.
 - **El nombre del paquete está repetido** en `shortcuts.xml` y `MainActivity.kt`. Si cambia `applicationId`, hay que actualizarlos.
 

@@ -5,18 +5,26 @@
 package com.recetas.cafe
 
 import android.content.Context
+import android.content.res.Configuration
 import java.util.Locale
 
 /** Clave del idioma elegido en las preferencias "pasos": "es", "en" o nada para seguir el del teléfono. */
 const val LANGUAGE = "idioma"
 
-/** Si la app se muestra en inglés. [MainActivity] lo fija antes de dibujar; al cambiarlo, la pantalla se crea de nuevo. */
+/** Si la app se muestra en inglés. [localized] lo fija antes de dibujar; al cambiarlo, la pantalla se crea de nuevo. */
 var english = false
 
 /** El idioma que corresponde: el elegido en "Acerca de" o el del teléfono. Cualquiera que no sea español se ve en inglés. */
 fun language(context: Context): String =
     context.getSharedPreferences("pasos", Context.MODE_PRIVATE).getString(LANGUAGE, null)
         ?: if (Locale.getDefault().language == "es") "es" else "en"
+
+/** El mismo contexto, con los textos en el idioma que corresponde. También deja [english] al día. */
+fun localized(context: Context): Context {
+    val lang = language(context)
+    english = lang == "en"
+    return context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) })
+}
 
 /** El texto en el idioma actual. Si falta la traducción queda en español; una prueba lo detecta. */
 fun String.tr() = if (english) ENGLISH[this] ?: this else this
@@ -26,7 +34,7 @@ fun Coffee.inEnglish(): Coffee {
     fun String.en() = ENGLISH[this] ?: this
     return copy(
         name = name.en(), tagline = tagline.en(), layers = layers.map { it.copy(label = it.label.en()) }, steps = steps.map { it.en() },
-        note = note?.en(), tips = tips.map { it.en() }, ingredients = ingredients.map { it.en() },
+        stages = stages.map { it.copy(text = it.text.en()) }, note = note?.en(), tips = tips.map { it.en() }, ingredients = ingredients.map { it.en() },
     )
 }
 
@@ -126,7 +134,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "Espresso y leche en partes iguales." to "Equal parts espresso and milk.",
     "Poca espuma" to "A little foam",
     "Extraer un espresso {simple|doble} en el vaso." to "Pull a {single|double} espresso into the glass.",
-    "Vaporizar leche con poca espuma." to "Steam the milk with little foam.",
+    "Vaporizar {[30 ml]|[60 ml]} de leche con poca espuma." to "Steam {[30 ml]|[60 ml]} of milk with little foam.",
     "Agregar la misma cantidad de leche que de café (1:1), con una capa fina de espuma." to "Add as much milk as coffee (1:1), with a thin layer of foam.",
     "Texturiza la leche sin espuma alta y a unos 55–60 °C: así no enfría ni quema el café." to "Texture the milk without much foam, to about 55–60 °C: it won't cool or scorch the coffee.",
     "Sírvelo en vaso pequeño de vidrio: se luce la proporción 1:1." to "Serve it in a small glass: it shows off the 1:1 ratio.",
@@ -135,7 +143,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "Un ristretto con leche sedosa, en vaso pequeño." to "A ristretto with silky milk, in a small glass.",
     "Microespuma" to "Microfoam",
     "Extraer un ristretto {simple|doble} en el vaso." to "Pull a {single|double} ristretto into the glass.",
-    "Vaporizar un poco de leche con microespuma fina, a unos 55–60 °C." to "Steam a little milk with fine microfoam, to about 55–60 °C.",
+    "Vaporizar [60–90 ml] de leche con microespuma fina, a unos 55–60 °C." to "Steam [60–90 ml] of milk with fine microfoam, to about 55–60 °C.",
     "Verter hasta llenar el vaso y terminar con un pequeño corazón." to "Pour until the glass is full and finish with a small heart.",
     "Es un latte en miniatura: hay mucho más café en proporción, así que el sabor manda." to "It's a miniature latte: there's much more coffee in proportion, so its flavour leads.",
     "Usa una jarra pequeña (350 ml): con poca leche en una jarra grande no se forma el remolino." to "Use a small jug (350 ml): a little milk in a big jug won't form a whirlpool.",
@@ -145,7 +153,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "Leche sedosa" to "Silky milk",
     "Espuma 5 mm" to "Foam 5 mm",
     "Extraer un doble ristretto (o doble espresso) en la taza." to "Pull a double ristretto (or double espresso) into the cup.",
-    "Vaporizar unos 120 ml de leche con espuma muy fina (≈5 mm), sin burbujas." to "Steam about 120 ml of milk with very fine foam (≈5 mm), without bubbles.",
+    "Vaporizar unos [120 ml] de leche con espuma muy fina (≈5 mm), sin burbujas." to "Steam about [120 ml] of milk with very fine foam (≈5 mm), without bubbles.",
     "Verter desde cerca y rápido: superficie lisa, brillante, casi sin espuma visible." to "Pour close and fast: smooth, glossy surface with almost no visible foam.",
     "La clave es la microespuma: aire solo 2–3 segundos y luego dejar que la leche gire." to "The key is microfoam: add air for just 2–3 seconds, then let the milk spin.",
     "Golpea suave la jarra y hazla girar antes de verter: la leche debe brillar como pintura." to "Tap the jug gently and swirl it before pouring: the milk should shine like paint.",
@@ -154,7 +162,7 @@ val ENGLISH: Map<String, String> = mapOf(
     // capuchino
     "Un tercio de café, uno de leche y uno de espuma." to "One third coffee, one third milk, one third foam.",
     "Espuma 2–3 cm" to "Foam 2–3 cm",
-    "Vaporizar leche con espuma abundante (que crezca cerca de un tercio)." to "Steam the milk with plenty of foam (it should grow by about a third).",
+    "Vaporizar [120–150 ml] de leche con espuma abundante (que crezca cerca de un tercio)." to "Steam [120–150 ml] of milk with plenty of foam (it should grow by about a third).",
     "Verter la leche y terminar con 2–3 cm de espuma." to "Pour the milk and finish with 2–3 cm of foam.",
     "Opcional: cacao o canela encima." to "Optional: cocoa or cinnamon on top.",
     "Airea más que para un latte, unos 5–8 segundos, hasta que la jarra se sienta tibia." to "Add more air than for a latte, about 5–8 seconds, until the jug feels lukewarm.",
@@ -165,7 +173,7 @@ val ENGLISH: Map<String, String> = mapOf(
     // latte
     "Mucha leche, poco café y 1 cm de espuma fina." to "Lots of milk, a little coffee and 1 cm of fine foam.",
     "Espuma 1 cm" to "Foam 1 cm",
-    "Vaporizar 180–280 ml de leche con espuma fina." to "Steam 180–280 ml of milk with fine foam.",
+    "Vaporizar [180–280 ml] de leche con espuma fina." to "Steam [180–280 ml] of milk with fine foam.",
     "Verter desde unos 10 cm hasta llenar dos tercios." to "Pour from about 10 cm up until two thirds full.",
     "Acercar la jarra y terminar con ≈1 cm de espuma (aquí se hace el arte latte)." to "Bring the jug closer and finish with ≈1 cm of foam (this is where latte art happens).",
     "Empieza a verter alto y lento para que la leche se hunda; baja la jarra al final para dibujar." to "Start pouring high and slow so the milk sinks; lower the jug at the end to draw.",
@@ -173,7 +181,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "180–280 ml de leche entera" to "180–280 ml whole milk",
     // latte-macchiato
     "El espresso va al final y forma tres capas." to "The espresso goes in last and forms three layers.",
-    "Vaporizar 200–250 ml de leche con espuma media y verterla en el vaso." to "Steam 200–250 ml of milk with medium foam and pour it into the glass.",
+    "Vaporizar [200–250 ml] de leche con espuma media y verterla en el vaso." to "Steam [200–250 ml] of milk with medium foam and pour it into the glass.",
     "Dejar reposar unos segundos para que suba la espuma." to "Let it rest a few seconds so the foam rises.",
     "Verter un espresso {simple|doble} lento, por el centro." to "Slowly pour a {single|double} espresso through the centre.",
     "Quedan tres capas: leche abajo, café al medio, espuma arriba." to "You get three layers: milk at the bottom, coffee in the middle, foam on top.",
@@ -184,7 +192,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "Vainilla, leche, espresso y caramelo en capas." to "Vanilla, milk, espresso and caramel in layers.",
     "Vainilla" to "Vanilla",
     "Poner 15 ml (1 cucharada) de jarabe de vainilla al fondo del vaso." to "Pour 15 ml (1 tablespoon) of vanilla syrup into the bottom of the glass.",
-    "Vaporizar 250 ml de leche con espuma media y verterla sobre el jarabe." to "Steam 250 ml of milk with medium foam and pour it over the syrup.",
+    "Vaporizar [250 ml] de leche con espuma media y verterla sobre el jarabe." to "Steam [250 ml] of milk with medium foam and pour it over the syrup.",
     "Verter un espresso doble lentamente por el centro, para que manche la leche." to "Slowly pour a double espresso through the centre, so it stains the milk.",
     "Decorar con salsa de caramelo en cuadrícula y un círculo en el borde." to "Decorate with a caramel sauce grid and a circle around the edge.",
     "Servir sin revolver: el cliente lo mezcla." to "Serve without stirring: the drinker mixes it.",
@@ -200,7 +208,7 @@ val ENGLISH: Map<String, String> = mapOf(
     "Espuma fina" to "Fine foam",
     "Poner 20–30 ml de salsa de chocolate en la taza." to "Pour 20–30 ml of chocolate sauce into the cup.",
     "Extraer un espresso doble encima y revolver hasta integrar." to "Pull a double espresso on top and stir until blended.",
-    "Vaporizar unos 200 ml de leche con espuma fina y verter como un latte." to "Steam about 200 ml of milk with fine foam and pour it like a latte.",
+    "Vaporizar unos [200 ml] de leche con espuma fina y verter como un latte." to "Steam about [200 ml] of milk with fine foam and pour it like a latte.",
     "Opcional: crema batida y cacao encima." to "Optional: whipped cream and cocoa on top.",
     "Disuelve bien el chocolate con el espresso caliente antes de la leche, o quedan grumos al fondo." to "Dissolve the chocolate well in the hot espresso before adding milk, or lumps stay at the bottom.",
     "Un chocolate amargo (70 %) equilibra mejor el dulzor." to "Dark chocolate (70%) balances the sweetness better.",
@@ -209,7 +217,7 @@ val ENGLISH: Map<String, String> = mapOf(
     // chai-latte
     "Té especiado con leche. Sin café." to "Spiced tea with milk. No coffee.",
     "Poner el concentrado de chai en la taza (según la marca, unos 60–100 ml)." to "Pour the chai concentrate into the cup (about 60–100 ml, depending on the brand).",
-    "Vaporizar unos 200 ml de leche con espuma media y verter." to "Steam about 200 ml of milk with medium foam and pour it in.",
+    "Vaporizar unos [200 ml] de leche con espuma media y verter." to "Steam about [200 ml] of milk with medium foam and pour it in.",
     "Espolvorear canela." to "Dust with cinnamon.",
     "Dirty chai: agrega un espresso simple." to "Dirty chai: add a single espresso.",
     "Vaporiza el chai junto con la leche en la jarra: queda más cremoso y caliente parejo." to "Steam the chai together with the milk in the jug: it comes out creamier and evenly hot.",
@@ -424,6 +432,95 @@ val ENGLISH: Map<String, String> = mapOf(
     "La lanceta, después de cada leche." to "The steam wand, after every milk.",
     "Retrolavar" to "Backflush",
     "Con la canasta ciega, al cerrar." to "With the blind basket, at closing.",
+    // Métodos sin máquina
+    "Sin máquina" to "No machine",
+    "Agua" to "Water",
+    "Café" to "Coffee",
+    "Café molido" to "Ground coffee",
+    "15 g de café de molienda media-fina" to "15 g medium-fine ground coffee",
+    "Prensa francesa" to "French press",
+    "Con cuerpo y sin filtro de papel. Para dos tazas." to "Full-bodied, with no paper filter. For two cups.",
+    "Calentar la jarra con agua caliente y botarla." to "Warm the jug with hot water and discard it.",
+    "Poner 30 g de café molido grueso en la jarra." to "Put 30 g of coarsely ground coffee in the jug.",
+    "Iniciar el cronómetro y verter 500 ml de agua a 93–96 °C, mojando todo el café." to "Start the timer and pour in 500 ml of water at 93–96 °C, wetting all the coffee.",
+    "A los 30 segundos, revolver suave y poner la tapa sin bajar el émbolo." to "At 30 seconds, stir gently and put the lid on without pressing the plunger.",
+    "A los 4 minutos, bajar el émbolo lento y parejo." to "At 4 minutes, press the plunger slowly and evenly.",
+    "Servir enseguida: si se queda en la jarra, sigue extrayendo y amarga." to "Serve right away: if it stays in the jug, it keeps extracting and turns bitter.",
+    "Si cuesta mucho bajar el émbolo, no lo fuerces: el café está muy fino. Súbelo un poco y vuelve a bajar despacio." to "If the plunger is hard to press, don't force it: the grind is too fine. Lift it slightly and press again slowly.",
+    "Un poco de sedimento en el fondo es normal: deja el último sorbo en la taza." to "A little sediment at the bottom is normal: leave the last sip in the cup.",
+    "30 g de café molido grueso" to "30 g coarsely ground coffee",
+    "500 ml de agua a 93–96 °C" to "500 ml water at 93–96 °C",
+    "Vierte los 500 ml y moja todo el café." to "Pour the 500 ml and wet all the coffee.",
+    "Revuelve suave y pon la tapa, sin bajar el émbolo." to "Stir gently and put the lid on, without pressing the plunger.",
+    "Espera: el café se está infusionando." to "Wait: the coffee is steeping.",
+    "Baja el émbolo lento y parejo." to "Press the plunger slowly and evenly.",
+    "Listo: sirve enseguida." to "Ready: serve right away.",
+    "V60" to "V60",
+    "Filtrado a mano: limpio, ligero y aromático." to "Filtered by hand: clean, light and aromatic.",
+    "Poner el filtro de papel, enjuagarlo con agua caliente y botar esa agua." to "Put in the paper filter, rinse it with hot water and discard that water.",
+    "Agregar 15 g de café de molienda media-fina y nivelar." to "Add 15 g of medium-fine ground coffee and level it.",
+    "Iniciar el cronómetro y verter 45 ml de agua a 92–96 °C. Esperar hasta los 45 segundos." to "Start the timer and pour 45 ml of water at 92–96 °C. Wait until 45 seconds.",
+    "Verter en círculos, lento, hasta llegar a 150 ml." to "Pour slowly in circles until you reach 150 ml.",
+    "Al minuto y 15 segundos, verter hasta llegar a 250 ml." to "At one minute 15 seconds, pour until you reach 250 ml.",
+    "Dejar que termine de caer, cerca de los 3 minutos, y retirar el filtro." to "Let it finish dripping, at about 3 minutes, and remove the filter.",
+    "Pon la jarra sobre una balanza: 1 ml de agua pesa 1 g, así sabes cuánto llevas." to "Put the jug on a scale: 1 ml of water weighs 1 g, so you know how much you've poured.",
+    "Si termina antes de 2:30, muele más fino; si pasa de 3:30, más grueso." to "If it finishes before 2:30, grind finer; if it goes past 3:30, coarser.",
+    "Vierte sobre el café y no sobre el papel: por el borde el agua pasa sin extraer." to "Pour onto the coffee, not the paper: at the edge, water slips past without extracting.",
+    "250 ml de agua a 92–96 °C" to "250 ml water at 92–96 °C",
+    "Un filtro de papel para V60" to "A paper filter for V60",
+    "Vierte 45 ml y moja todo el café." to "Pour 45 ml and wet all the coffee.",
+    "Espera: el café suelta gas." to "Wait: the coffee releases gas.",
+    "Vierte en círculos hasta 150 ml." to "Pour in circles up to 150 ml.",
+    "Vierte hasta 250 ml." to "Pour up to 250 ml.",
+    "Deja que termine de caer." to "Let it finish dripping.",
+    "Listo: retira el filtro y sirve." to "Ready: remove the filter and serve.",
+    "AeroPress" to "AeroPress",
+    "Rápida, suave y fácil de limpiar." to "Quick, smooth and easy to clean.",
+    "Poner el filtro de papel en la tapa, enjuagarlo y enroscarla al tubo." to "Put the paper filter in the cap, rinse it and screw the cap onto the chamber.",
+    "Apoyar el tubo en una taza firme y agregar 15 g de café de molienda media-fina." to "Rest the chamber on a sturdy cup and add 15 g of medium-fine ground coffee.",
+    "Iniciar el cronómetro y verter 220 ml de agua a 85–90 °C." to "Start the timer and pour in 220 ml of water at 85–90 °C.",
+    "Revolver 10 segundos y poner el émbolo arriba, para que no gotee." to "Stir for 10 seconds and fit the plunger at the top, so it doesn't drip.",
+    "Al minuto y medio, bajar el émbolo suave, en unos 30 segundos." to "At a minute and a half, press the plunger gently, over about 30 seconds.",
+    "Parar al oír el siseo del aire y servir." to "Stop when you hear the hiss of air, and serve.",
+    "Usa una taza resistente y de boca ancha: al bajar el émbolo haces fuerza sobre ella." to "Use a sturdy, wide-mouthed cup: pressing the plunger puts force on it.",
+    "Si queda muy intenso, agrégale agua caliente en la taza." to "If it's too strong, add hot water in the cup.",
+    "220 ml de agua a 85–90 °C" to "220 ml water at 85–90 °C",
+    "Un filtro de papel para AeroPress" to "A paper filter for AeroPress",
+    "Vierte los 220 ml." to "Pour the 220 ml.",
+    "Revuelve 10 segundos." to "Stir for 10 seconds.",
+    "Pon el émbolo arriba y espera." to "Fit the plunger at the top and wait.",
+    "Baja el émbolo suave." to "Press the plunger gently.",
+    "Listo: para al oír el siseo." to "Ready: stop when you hear the hiss.",
+    "Moka" to "Moka pot",
+    "La cafetera italiana: corta, intensa y al fuego." to "The Italian stovetop pot: short and intense.",
+    "Llenar la base con 150 ml de agua caliente, sin tapar la válvula." to "Fill the base with 150 ml of hot water, without covering the valve.",
+    "Llenar el embudo con 15–17 g de café de molienda media-fina, al ras y sin apretar." to "Fill the funnel with 15–17 g of medium-fine ground coffee, level and without pressing.",
+    "Enroscar firme, sujetando la base con un paño porque está caliente." to "Screw it on firmly, holding the base with a cloth because it's hot.",
+    "Poner a fuego medio-bajo con la tapa abierta." to "Place over medium-low heat with the lid open.",
+    "Retirar del fuego cuando el chorro se aclare y empiece a burbujear." to "Take it off the heat when the stream turns pale and starts to bubble.",
+    "Enfriar la base con un paño húmedo, revolver y servir." to "Cool the base with a damp cloth, stir and serve.",
+    "Medidas para una moka de 3 tazas. En otra, llena la base hasta la válvula y el embudo al ras." to "Measures for a 3-cup moka pot. For other sizes, fill the base up to the valve and the funnel level.",
+    "No aprietes el café ni uses molienda de espresso: el agua no pasa y sube la presión." to "Don't press the coffee or use an espresso grind: water can't get through and pressure builds up.",
+    "Revisa que la válvula esté limpia: es la que libera la presión si algo se tapa." to "Check that the valve is clean: it releases the pressure if something gets blocked.",
+    "Si sale amargo, baja el fuego y retírala antes." to "If it comes out bitter, lower the heat and take it off sooner.",
+    "15–17 g de café de molienda media-fina" to "15–17 g medium-fine ground coffee",
+    "150 ml de agua caliente" to "150 ml hot water",
+    "Café sin máquina" to "Coffee without a machine",
+    "Molienda, agua y proporción para los métodos a mano." to "Grind, water and ratio for manual methods.",
+    "Elegir la molienda: gruesa para la prensa francesa; media-fina para V60, AeroPress y moka." to "Choose the grind: coarse for French press; medium-fine for V60, AeroPress and moka pot.",
+    "Usar agua limpia y sin olor: es casi todo lo que hay en la taza." to "Use clean, odourless water: it's almost everything in the cup.",
+    "Calentar el agua: hervirla y esperar unos 30 segundos la deja cerca de 95 °C." to "Heat the water: boiling it and waiting about 30 seconds leaves it near 95 °C.",
+    "Pesar: unos 60 g de café por litro de agua, es decir, 15 g para 250 ml." to "Weigh: about 60 g of coffee per litre of water, that is, 15 g for 250 ml.",
+    "Mojar primero todo el café: si está fresco, burbujea y suelta gas." to "Wet all the coffee first: if it's fresh, it bubbles and releases gas.",
+    "Medir el tiempo desde el primer chorro de agua." to "Time it from the first pour of water.",
+    "Ácido y aguado: muele más fino o dale más tiempo. Amargo y seco: muele más grueso o dale menos." to "Sour and watery: grind finer or give it more time. Bitter and dry: grind coarser or give it less.",
+    "Más café por litro lo hace más intenso, no más amargo. Ajusta de a 1 g por taza." to "More coffee per litre makes it stronger, not more bitter. Adjust by 1 g per cup.",
+    "Para tuestes oscuros usa agua menos caliente, entre 85 y 90 °C: amargan menos." to "For dark roasts use cooler water, between 85 and 90 °C: they turn out less bitter.",
+    "Moler" to "Grind",
+    "Gruesa para prensa, media-fina para el resto." to "Coarse for French press, medium-fine for the rest.",
+    "Calentar" to "Heat",
+    "Hervir y esperar 30 segundos." to "Boil and wait 30 seconds.",
+    "15 g de café para 250 ml." to "15 g of coffee for 250 ml.",
     // Términos
     "La máquina" to "The machine",
     "Canasta ciega" to "Blind basket",

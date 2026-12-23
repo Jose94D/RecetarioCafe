@@ -26,6 +26,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.core.content.edit
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
@@ -126,6 +132,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Lo que necesita un elemento compartido entre dos pantallas: el contenedor y la pantalla que entra o sale. */
 class Shared(val layout: SharedTransitionScope, val screen: AnimatedVisibilityScope)
@@ -165,6 +175,7 @@ fun App(start: String? = null) {
     val listState = rememberLazyGridState()
     // Lo que se conserva al cerrar la app está en SharedPreferences ("pasos"): los pasos marcados, con el id de la
     // receta o técnica como clave, y los favoritos, con la clave "favoritos".
+    // La nota de cada receta también está ahí, pero la maneja su tarjeta ([NoteCard]).
     val prefs = LocalContext.current.getSharedPreferences("pasos", Context.MODE_PRIVATE)
     // Pasos marcados de cada receta o técnica, contados desde 0.
     val done = remember {
@@ -403,7 +414,7 @@ private fun CoffeeRow(c: Coffee, fav: Boolean, onFav: () -> Unit, onClick: () ->
         Row(Modifier.padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.cupBounds(c.id, 12.dp).size(60.dp).clip(RoundedCornerShape(12.dp)).background(p.bg).padding(4.dp)) { CupIcon(c) }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(c.name, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, lineHeight = 27.sp, color = p.ink)
+                Text(c.name, fontFamily = Display, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "lnum"), fontSize = 25.sp, lineHeight = 27.sp, color = p.ink)
                 Text(c.tagline, fontSize = 14.sp, lineHeight = 19.sp, color = p.ink2)
                 if (bigText) Text(c.size, fontSize = 13.sp, color = p.ink2, modifier = Modifier.padding(top = 4.dp))
             }
@@ -426,18 +437,18 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
     var double by rememberSaveable(c.id) { mutableStateOf(c.startDouble) }
     var count by rememberSaveable(c.id) { mutableStateOf(1) }
     val timer = rememberShotTimer()
-    // La pantalla no se apaga: quien prepara el café tiene las manos ocupadas.
-    Column(Modifier.fillMaxSize().keepScreenOn().verticalScroll(rememberScrollState())) {
+    // La pantalla no se apaga: quien prepara el café tiene las manos ocupadas. Y el teclado no tapa la nota.
+    Column(Modifier.fillMaxSize().keepScreenOn().imePadding().verticalScroll(rememberScrollState())) {
         Band {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackLink(stringResource(R.string.back), stringResource(R.string.back_action), onBack)
                 Spacer(Modifier.weight(1f))
                 Star(c, fav, p.bandInk, onFav)
             }
-            Text(c.name, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 48.sp, lineHeight = 48.sp, color = p.bandInk, modifier = Modifier.semantics { heading() })
+            Text(c.name, fontFamily = Display, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "lnum"), fontSize = 48.sp, lineHeight = 48.sp, color = p.bandInk, modifier = Modifier.semantics { heading() })
             Text(c.tagline, fontSize = 15.sp, color = p.bandInk2, modifier = Modifier.padding(top = 6.dp))
             FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(stringResource(R.string.vessel_size, c.vessel.title, c.size))
+                Pill(if (c.brewer != null) c.size else stringResource(R.string.vessel_size, c.vessel.title, c.size))
                 Pill(c.family.title)
                 Pill(pluralStringResource(R.plurals.steps_count, c.steps.size, c.steps.size))
             }
@@ -449,10 +460,13 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         FigureCard(c, Modifier.fillMaxWidth())
                         c.shot?.let { TimerCard(it, timer, Modifier.fillMaxWidth()) }
+                        if (c.stages.isNotEmpty()) BrewTimerCard(c.stages, timer, Modifier.fillMaxWidth())
                     }
                     Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         IngredientsCard(c, double, { double = it }, count, { count = it }, Modifier.fillMaxWidth())
-                        StepsCard(c.id, c.steps, c.note, double, done, onToggle, onReset, Modifier.fillMaxWidth())
+                        NoteCard(c.id, Modifier.fillMaxWidth())
+                        StepsCard(c.id, c.steps, c.note, double, done, onToggle, onReset, Modifier.fillMaxWidth(), count, jugs(c, double, count))
+                        if (c.id == COLD_BREW) ReminderCard(Modifier.fillMaxWidth())
                         TechniqueLinks(c, onOpen, Modifier.fillMaxWidth())
                         if (c.tips.isNotEmpty()) TipsCard(c.id, c.tips, c.steps.size + 2, Modifier.fillMaxWidth())
                     }
@@ -461,8 +475,11 @@ private fun DetailScreen(c: Coffee, fav: Boolean, onFav: () -> Unit, done: Set<I
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FigureCard(c, Modifier.fillMaxWidth())
                     c.shot?.let { TimerCard(it, timer, Modifier.fillMaxWidth()) }
+                    if (c.stages.isNotEmpty()) BrewTimerCard(c.stages, timer, Modifier.fillMaxWidth())
                     IngredientsCard(c, double, { double = it }, count, { count = it }, Modifier.fillMaxWidth())
-                    StepsCard(c.id, c.steps, c.note, double, done, onToggle, onReset, Modifier.fillMaxWidth())
+                    NoteCard(c.id, Modifier.fillMaxWidth())
+                    StepsCard(c.id, c.steps, c.note, double, done, onToggle, onReset, Modifier.fillMaxWidth(), count, jugs(c, double, count))
+                    if (c.id == COLD_BREW) ReminderCard(Modifier.fillMaxWidth())
                     TechniqueLinks(c, onOpen, Modifier.fillMaxWidth())
                     if (c.tips.isNotEmpty()) TipsCard(c.id, c.tips, c.steps.size + 2, Modifier.fillMaxWidth())
                 }
@@ -501,39 +518,31 @@ private fun rememberShotTimer() = ShotTimer(
 )
 
 /**
- * Cronómetro de extracción: un anillo que se llena, con el rango objetivo [shot] sombreado.
- * La vuelta completa dura 15 s más que el objetivo, para que se note cuando uno se pasa.
+ * Lo que comparten los dos cronómetros: el conteo, la vibración, el anillo, el título y el botón.
+ *
+ * Se detiene solo a los [limit] segundos. Vibra cada vez que [mark] avanza, para no tener que mirar el teléfono.
+ * [ring] pinta sobre el anillo de fondo y [content] va bajo el título.
  */
 @Composable
-private fun TimerCard(shot: IntRange, timer: ShotTimer, modifier: Modifier) {
+private fun TimerFrame(
+    timer: ShotTimer, limit: Int, mark: Int, title: String, reading: String, unit: String, spoken: String, modifier: Modifier,
+    ring: DrawScope.(width: Float, topLeft: Offset, size: Size) -> Unit, content: @Composable () -> Unit,
+) {
     val p = LocalPalette.current
     val haptic = LocalHapticFeedback.current
-    val ms = timer.ms
-    val running = timer.running
-    LaunchedEffect(running) {
+    val end = limit * 1000L
+    LaunchedEffect(timer.running) {
         // Cuenta desde el inicio real, así no pierde tiempo mientras la pantalla gira.
         while (timer.running) withFrameMillis {
             if (!timer.running) return@withFrameMillis // se detuvo justo antes de este cuadro
-            timer.ms = (SystemClock.elapsedRealtime() - timer.startedAt).coerceIn(0L, 90_000L)
-            if (timer.ms == 90_000L) timer.startedAt = 0L // si se olvida encendido, se detiene solo
+            timer.ms = (SystemClock.elapsedRealtime() - timer.startedAt).coerceIn(0L, end)
+            if (timer.ms == end) timer.startedAt = 0L
         }
     }
-    val s = (ms / 1000).toInt()
-    // 0: falta tiempo. 1: en el rango. 2: se pasó.
-    val zone = when { s < shot.first -> 0; s <= shot.last -> 1; else -> 2 }
-    // Vibra al entrar y al salir del rango, para no tener que mirar el teléfono.
-    LaunchedEffect(zone) {
-        if (timer.running && zone > timer.buzzed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        timer.buzzed = zone
+    LaunchedEffect(mark) {
+        if (timer.ms > 0 && mark > timer.buzzed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        timer.buzzed = mark
     }
-    val ring by animateColorAsState(if (zone == 2) p.ink2 else p.acc, tween(450), label = "anillo")
-    val total = shot.last + 15f
-    val status = when {
-        ms == 0L -> R.string.timer_idle
-        running -> listOf(R.string.timer_running, R.string.timer_in_window, R.string.timer_over)[zone]
-        else -> listOf(R.string.timer_short, R.string.timer_good, R.string.timer_long)[zone]
-    }.let { stringResource(it) }
-    val spoken = pluralStringResource(R.plurals.timer_seconds, s, s)
     Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(132.dp).clearAndSetSemantics { contentDescription = spoken }, contentAlignment = Alignment.Center) {
@@ -543,25 +552,20 @@ private fun TimerCard(shot: IntRange, timer: ShotTimer, modifier: Modifier) {
                     val tl = Offset(inset, inset)
                     val sz = Size(size.width - 2 * inset, size.height - 2 * inset)
                     drawArc(p.line, 0f, 360f, false, tl, sz, style = Stroke(w))
-                    drawArc(
-                        p.acc.copy(alpha = .25f), -90f + 360f * shot.first / total, 360f * (shot.last - shot.first) / total,
-                        false, tl, sz, style = Stroke(w * 2.2f),
-                    )
-                    val sweep = 360f * (ms / 1000f / total).coerceAtMost(1f)
-                    if (sweep > 0f) drawArc(ring, -90f, sweep, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
+                    ring(w, tl, sz)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$s", fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 48.sp, style = TextStyle(fontFeatureSettings = "lnum, tnum"), lineHeight = 48.sp, color = p.ink)
-                    Text(stringResource(R.string.timer_unit), fontSize = 12.sp, color = p.ink2)
+                    val big = if (reading.length > 2) 40.sp else 48.sp
+                    Text(reading, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = big, style = TextStyle(fontFeatureSettings = "lnum, tnum"), lineHeight = big, color = p.ink)
+                    Text(unit, fontSize = 12.sp, color = p.ink2)
                 }
             }
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
-                Text(stringResource(R.string.timer_title), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = p.ink, modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.timer_target, shot.first, shot.last), fontSize = 14.sp, color = p.ink2)
-                Text(status, fontSize = 15.sp, lineHeight = 21.sp, color = if (zone == 1 && ms > 0) p.acc else p.ink, modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
-                val idle = !running && ms == 0L
+                Text(title, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = p.ink, modifier = Modifier.semantics { heading() })
+                content()
+                val idle = !timer.running && timer.ms == 0L
                 Text(
-                    stringResource(when { running -> R.string.timer_stop; ms > 0 -> R.string.timer_reset; else -> R.string.timer_start }),
+                    stringResource(when { timer.running -> R.string.timer_stop; timer.ms > 0 -> R.string.timer_reset; else -> R.string.timer_start }),
                     fontSize = 15.sp, color = if (idle) p.surf else p.ink2,
                     modifier = Modifier
                         .padding(top = 12.dp)
@@ -579,11 +583,80 @@ private fun TimerCard(shot: IntRange, timer: ShotTimer, modifier: Modifier) {
 }
 
 /**
- * Pasos que se marcan al avanzar, con su barra de progreso. Sirve para recetas y técnicas.
- * [done] son los pasos marcados, contados desde 0.
+ * Cronómetro de extracción: un anillo que se llena, con el rango objetivo [shot] sombreado.
+ * La vuelta completa dura 15 s más que el objetivo, para que se note cuando uno se pasa.
  */
 @Composable
-private fun StepsCard(id: String, steps: List<String>, note: String?, double: Boolean, done: Set<Int>, onToggle: (Int) -> Unit, onReset: () -> Unit, modifier: Modifier) {
+private fun TimerCard(shot: IntRange, timer: ShotTimer, modifier: Modifier) {
+    val p = LocalPalette.current
+    val ms = timer.ms
+    val s = (ms / 1000).toInt()
+    // 0: falta tiempo. 1: en el rango. 2: se pasó.
+    val zone = when { s < shot.first -> 0; s <= shot.last -> 1; else -> 2 }
+    val color by animateColorAsState(if (zone == 2) p.ink2 else p.acc, tween(450), label = "anillo")
+    val total = shot.last + 15f
+    val status = when {
+        ms == 0L -> R.string.timer_idle
+        timer.running -> listOf(R.string.timer_running, R.string.timer_in_window, R.string.timer_over)[zone]
+        else -> listOf(R.string.timer_short, R.string.timer_good, R.string.timer_long)[zone]
+    }.let { stringResource(it) }
+    TimerFrame(
+        timer, 90, zone, stringResource(R.string.timer_title), "$s", stringResource(R.string.timer_unit), pluralStringResource(R.plurals.timer_seconds, s, s), modifier,
+        ring = { w, tl, sz ->
+            drawArc(p.acc.copy(alpha = .25f), -90f + 360f * shot.first / total, 360f * (shot.last - shot.first) / total, false, tl, sz, style = Stroke(w * 2.2f))
+            val sweep = 360f * (ms / 1000f / total).coerceAtMost(1f)
+            if (sweep > 0f) drawArc(color, -90f, sweep, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
+        },
+    ) {
+        Text(stringResource(R.string.timer_target, shot.first, shot.last), fontSize = 14.sp, color = p.ink2)
+        Text(status, fontSize = 15.sp, lineHeight = 21.sp, color = if (zone == 1 && ms > 0) p.acc else p.ink, modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
+/** Cronómetro guiado de los métodos sin máquina: dice qué hacer ahora, qué viene después y cuánto falta. */
+@Composable
+private fun BrewTimerCard(stages: List<Stage>, timer: ShotTimer, modifier: Modifier) {
+    val p = LocalPalette.current
+    val total = stages.last().at
+    val s = (timer.ms / 1000).toInt()
+    val now = stageAt(stages, s)
+    val next = stages.getOrNull(now + 1)
+    val idle = timer.ms == 0L && !timer.running
+    TimerFrame(
+        timer, total, now, stringResource(R.string.shortcut_timer), clock(s), stringResource(R.string.brew_total, clock(total)),
+        pluralStringResource(R.plurals.timer_seconds, s, s), modifier,
+        ring = { w, tl, sz ->
+            val sweep = 360f * timer.ms / 1000f / total
+            if (sweep > 0f) drawArc(p.acc, -90f, sweep, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
+            // Un punto donde empieza cada etapa.
+            for (stage in stages.dropLast(1)) {
+                val angle = (2 * PI * stage.at / total - PI / 2).toFloat()
+                val at = Offset(tl.x + sz.width / 2 * (1 + cos(angle)), tl.y + sz.height / 2 * (1 + sin(angle)))
+                drawCircle(p.surf, w * .75f, at)
+                drawCircle(p.acc, w * .5f, at)
+            }
+        },
+    ) {
+        Text(
+            if (idle) stringResource(R.string.brew_idle) else stages[now].text,
+            fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = if (idle) p.ink else p.acc,
+            modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        // Antes de iniciar muestra la primera etapa, para tener lista el agua.
+        val coming = if (idle) stages[0].text else if (timer.running && next != null) stringResource(R.string.brew_next, clock(next.at - s), next.text) else null
+        if (coming != null) {
+            Text(coming, fontSize = 14.sp, lineHeight = 20.sp, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+/**
+ * Pasos que se marcan al avanzar, con su barra de progreso. Sirve para recetas y técnicas.
+ * [done] son los pasos marcados, contados desde 0. Con [count] mayor que 1 se multiplica lo que se prepara junto,
+ * se explica qué se repite y, si la leche no cabe en una, en cuántas jarras ([jugs]) vaporizarla.
+ */
+@Composable
+private fun StepsCard(id: String, steps: List<String>, note: String?, double: Boolean, done: Set<Int>, onToggle: (Int) -> Unit, onReset: () -> Unit, modifier: Modifier, count: Int = 1, jugs: Int = 0) {
     val p = LocalPalette.current
     val progress by animateFloatAsState(done.size / steps.size.toFloat(), tween(600, easing = Gentle), label = "progreso")
     Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
@@ -595,9 +668,14 @@ private fun StepsCard(id: String, steps: List<String>, note: String?, double: Bo
             Box(Modifier.padding(top = 10.dp, bottom = 6.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(p.line)) {
                 Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(p.acc))
             }
+            if (count > 1) {
+                val hint = stringResource(if (jugs > 0) R.string.steps_shared else R.string.steps_repeat, count)
+                val batches = if (jugs > 1) " " + stringResource(R.string.steps_jugs, jugs, JUG) else ""
+                Text(hint + batches, fontSize = 14.sp, lineHeight = 20.sp, color = p.ink2, modifier = Modifier.padding(vertical = 8.dp))
+            }
             steps.forEachIndexed { k, s ->
                 FadeUp(key = "$id-$k", order = k + 2) {
-                    StepRow(k + 1, pick(s, double), k in done, last = k == steps.lastIndex) { onToggle(k) }
+                    StepRow(k + 1, scaled(pick(s, double), count), k in done, last = k == steps.lastIndex) { onToggle(k) }
                 }
             }
             note?.let { Text(it, fontSize = 14.sp, color = p.ink2, modifier = Modifier.padding(top = 12.dp)) }
@@ -682,6 +760,65 @@ private fun IngredientsCard(c: Coffee, double: Boolean, onDouble: (Boolean) -> U
                 }
             }
             if (count > 1) Text(stringResource(R.string.count_note), fontSize = 14.sp, lineHeight = 20.sp, color = p.ink2, modifier = Modifier.padding(top = 12.dp))
+        }
+    }
+}
+
+/** Largo máximo de una nota: alcanza para un ajuste, no para un diario. */
+private const val NOTE_MAX = 200
+
+/**
+ * Nota personal de una receta, como "molino en 12, 18,5 g". Vacía es solo un botón para escribirla.
+ * Se guarda en el teléfono con cada letra, con la clave "nota-" y el [id] de la receta.
+ */
+@Composable
+private fun NoteCard(id: String, modifier: Modifier) {
+    val p = LocalPalette.current
+    val prefs = LocalContext.current.getSharedPreferences("pasos", Context.MODE_PRIVATE)
+    var note by remember(id) { mutableStateOf(prefs.getString("nota-$id", null).orEmpty()) }
+    var writing by rememberSaveable(id) { mutableStateOf(false) }
+    if (note.isEmpty() && !writing) {
+        Text(
+            stringResource(R.string.note_add), fontSize = 15.sp, color = p.ink2,
+            modifier = Modifier.clip(CircleShape).background(p.surf).border(1.dp, p.line, CircleShape)
+                .clickable(role = Role.Button) { writing = true }.padding(horizontal = 18.dp, vertical = 14.dp),
+        )
+        return
+    }
+    val title = stringResource(R.string.note_title)
+    val focus = LocalFocusManager.current
+    val field = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    // Solo al tocar el botón: abrir una receta que ya tiene nota no debe sacar el teclado.
+    LaunchedEffect(Unit) { if (writing) field.requestFocus() }
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
+            Text(title, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = p.ink, modifier = Modifier.semantics { heading() })
+            BasicTextField(
+                note,
+                {
+                    note = it.replace('\n', ' ').take(NOTE_MAX)
+                    prefs.edit { if (note.isBlank()) remove("nota-$id") else putString("nota-$id", note) }
+                },
+                textStyle = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, color = p.ink),
+                cursorBrush = SolidColor(p.acc),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(field)
+                    .onFocusChanged {
+                        // Al aparecer también avisa que no tiene foco: solo cuenta si antes lo tuvo.
+                        if (!it.isFocused && focused) { writing = false; note = note.trim() } // si quedó vacía, vuelve el botón
+                        if (it.isFocused) writing = true
+                        focused = it.isFocused
+                    }
+                    .semantics { contentDescription = title },
+                decorationBox = { inner ->
+                    Box(Modifier.heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                        if (note.isEmpty()) Text(stringResource(R.string.note_hint), fontSize = 15.sp, lineHeight = 22.sp, color = p.ink2)
+                        inner()
+                    }
+                },
+            )
         }
     }
 }

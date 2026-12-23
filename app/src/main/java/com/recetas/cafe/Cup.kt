@@ -48,10 +48,11 @@ import kotlin.math.min
  * Geometría de la taza en un espacio virtual de 300 × 270 (la altura va de -20 a 250, hacia abajo).
  * Es un vaso que se angosta en la base; su alto y su ancho dependen de [Coffee.scale].
  * Todo el dibujo usa estas unidades y al final se escala al tamaño real.
+ * Los aparatos de Brewers.kt ocupan ese mismo lugar, al doble de su tamaño original.
  */
 private class CupGeom(c: Coffee) {
     val base = 226f
-    val h = 186f * c.scale
+    val h = if (c.brewer != null) 200f else 186f * c.scale
     val w = 70f + 52f * c.scale
     val cx = 96f
     val top = base - h
@@ -183,6 +184,7 @@ private fun DrawScope.drawLatteArt(art: Art, g: CupGeom, surface: Float, t: Floa
 private fun DrawScope.drawCup(c: Coffee, fill: (Int) -> Float, p: Palette, steam: Float?, withLeaders: Boolean) {
     val g = CupGeom(c)
     val n = c.layers.size
+    if (c.brewer != null) return drawBrewerCup(c, c.brewer, g, fill, p, withLeaders)
     if (c.vessel == Vessel.Taza) {
         val tl = Offset(g.cx - g.w * .78f, g.base - 3f)
         val sz = Size(g.w * 1.56f, 16f)
@@ -276,17 +278,31 @@ private fun DrawScope.drawCup(c: Coffee, fill: (Int) -> Float, p: Palette, steam
     if (withLeaders) {
         // En una taza, las líneas parten después del asa para no cruzarla.
         val handleEnd = if (c.vessel == Vessel.Taza) g.cx + g.hw(g.top + g.h * .2f) + .75f * (20f + g.w * .12f) + 4f else 0f
-        for (l in labels(c, g)) {
-            val x0 = maxOf(g.cx + g.hw(l.edgeY) + 5f, handleEnd)
-            val bend = maxOf(176f, x0 + 2f)
-            val leader = Path().apply {
-                moveTo(x0, l.edgeY)
-                lineTo(bend, l.y)
-                lineTo(bend + 6f, l.y)
-            }
-            drawPath(leader, p.cup, style = Stroke(.8f))
-        }
+        for (l in labels(c, g)) leader(l, maxOf(g.cx + g.hw(l.edgeY) + 5f, handleEnd), p)
     }
+}
+
+/** Línea que une una capa con su etiqueta, desde [x0]. */
+private fun DrawScope.leader(l: Label, x0: Float, p: Palette) {
+    val bend = maxOf(176f, x0 + 2f)
+    drawPath(Path().apply { moveTo(x0, l.edgeY); lineTo(bend, l.y); lineTo(bend + 6f, l.y) }, p.cup, style = Stroke(.8f))
+}
+
+/** Un aparato de Brewers.kt en el lugar de la taza, con sus capas y etiquetas. */
+private fun DrawScope.drawBrewerCup(c: Coffee, brewer: Brewer, g: CupGeom, fill: (Int) -> Float, p: Palette, withLeaders: Boolean) {
+    val x = g.cx - 100f
+    withTransform({ translate(x, g.top); scale(2f, 2f, Offset.Zero) }) {
+        val inside = brewer.inside()
+        drawPath(inside, p.glass)
+        clipPath(inside) {
+            c.layers.forEachIndexed { i, l ->
+                val hgt = (l.to - l.from) * 100f * fill(i)
+                if (hgt > 0f) drawRect(l.liquid.color, Offset(0f, 100f - l.from * 100f - hgt), Size(100f, hgt + .3f))
+            }
+        }
+        drawBrewer(brewer, p)
+    }
+    if (withLeaders) for (l in labels(c, g)) leader(l, x + brewer.right * 2f + 3f, p)
 }
 
 /** Describe el dibujo para los lectores de pantalla: capas de abajo hacia arriba y luego los adornos. */
@@ -343,7 +359,7 @@ fun CupFigure(c: Coffee, modifier: Modifier = Modifier) {
     // El lienzo se ajusta a esta taza más el vapor, para que las pequeñas no queden flotando.
     val g = CupGeom(c)
     val description = describe(c)
-    val y0 = g.top - if (c.deco == Deco.Ice) 16f else 62f // las bebidas con hielo no llevan vapor
+    val y0 = g.top - if (c.deco == Deco.Ice || c.brewer != null) 16f else 62f // sin vapor en las bebidas con hielo ni en los aparatos
     Canvas(modifier.fillMaxWidth().aspectRatio(300f / (g.base + 20f - y0)).semantics { contentDescription = description }) {
         val s = size.width / 300f
         withTransform({

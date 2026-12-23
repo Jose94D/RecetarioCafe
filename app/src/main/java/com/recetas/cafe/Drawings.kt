@@ -43,25 +43,25 @@ private val WaterBlue = Color(0xFF7FB0B8)
 // ---------- Piezas ----------
 
 /** Polígono cerrado a partir de pares x, y. */
-private fun poly(vararg v: Float) = Path().apply {
+internal fun poly(vararg v: Float) = Path().apply {
     moveTo(v[0], v[1])
     for (i in 2 until v.size step 2) lineTo(v[i], v[i + 1])
     close()
 }
 
-private fun DrawScope.line(c: Color, w: Float, x1: Float, y1: Float, x2: Float, y2: Float) =
+internal fun DrawScope.line(c: Color, w: Float, x1: Float, y1: Float, x2: Float, y2: Float) =
     drawLine(c, Offset(x1, y1), Offset(x2, y2), w, StrokeCap.Round)
 
-private fun DrawScope.outline(path: Path, p: Palette, w: Float = 2f) =
+internal fun DrawScope.outline(path: Path, p: Palette, w: Float = 2f) =
     drawPath(path, p.cup, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
 /** Pieza de metal: relleno claro y contorno. */
-private fun DrawScope.metal(path: Path, p: Palette) {
+internal fun DrawScope.metal(path: Path, p: Palette) {
     drawPath(path, p.saucer)
     outline(path, p)
 }
 
-private fun DrawScope.metalRect(p: Palette, x: Float, y: Float, w: Float, h: Float, r: Float = 2f) {
+internal fun DrawScope.metalRect(p: Palette, x: Float, y: Float, w: Float, h: Float, r: Float = 2f) {
     drawRoundRect(p.saucer, Offset(x, y), Size(w, h), CornerRadius(r))
     drawRoundRect(p.cup, Offset(x, y), Size(w, h), CornerRadius(r), style = Stroke(2f))
 }
@@ -73,7 +73,7 @@ private fun DrawScope.arrow(c: Color, x1: Float, y1: Float, x2: Float, y2: Float
     for (s in listOf(-1f, 1f)) line(c, 2f, x2, y2, x2 - 5f * d.x + s * 4f * d.y, y2 - 5f * d.y - s * 4f * d.x)
 }
 
-private fun DrawScope.drops(c: Color, x: Float, vararg ys: Float) = ys.forEach { drawOval(c, Offset(x - 1.6f, it), Size(3.2f, 5f)) }
+internal fun DrawScope.drops(c: Color, x: Float, vararg ys: Float) = ys.forEach { drawOval(c, Offset(x - 1.6f, it), Size(3.2f, 5f)) }
 
 /** Taza baja en corte, llena hasta [level] (0 a 1), con una línea de crema. */
 private fun DrawScope.shotCup(p: Palette, level: Float, crema: Color) {
@@ -384,4 +384,52 @@ internal fun DrawScope.drawBackflush(p: Palette) {
     metalRect(p, 20f, 24f, 52f, 8f)
     drawPath(Path().apply { moveTo(38f, 46f); lineTo(38f, 58f); quadraticTo(46f, 72f, 54f, 58f) }, p.surf, style = Stroke(2.4f, cap = StrokeCap.Round))
     arrow(p.surf, 54f, 58f, 54f, 46f)
+}
+
+// ---------- Café sin máquina ----------
+
+/** Dos montones de café: grueso a la izquierda y medio-fino a la derecha. */
+internal fun DrawScope.drawTwoGrinds(p: Palette) {
+    for ((x0, r) in listOf(27f to 3.6f, 74f to 1.7f)) {
+        val gap = r * 2.2f
+        val pile = Path().apply { moveTo(x0 - 23f, 84f); quadraticTo(x0 - 8f, 78f, x0, 42f); quadraticTo(x0 + 8f, 78f, x0 + 23f, 84f); close() }
+        drawPath(pile, Ground.copy(alpha = .35f))
+        clipPath(pile) {
+            var row = 0
+            var y = 84f - r
+            while (y > 40f) {
+                var x = x0 - 24f + if (row % 2 == 0) 0f else gap / 2f
+                while (x < x0 + 24f) { drawCircle(Ground, r, Offset(x, y)); x += gap }
+                y -= gap * .87f; row++
+            }
+        }
+    }
+    line(p.cup, 2f, 3f, 86f, 97f, 86f)
+}
+
+/** Hervidor de cuello de cisne con vapor. */
+internal fun DrawScope.drawKettle(p: Palette) {
+    drawPath(Path().apply { moveTo(34f, 80f); cubicTo(12f, 78f, 22f, 44f, 6f, 40f) }, p.cup, style = Stroke(5f, cap = StrokeCap.Round))
+    drawPath(Path().apply { moveTo(70f, 46f); cubicTo(98f, 40f, 98f, 82f, 76f, 80f) }, p.cup, style = Stroke(5f, cap = StrokeCap.Round))
+    metal(poly(36f, 44f, 70f, 44f, 78f, 90f, 28f, 90f), p)
+    metalRect(p, 34f, 38f, 38f, 6f)
+    drawCircle(p.acc, 4f, Offset(53f, 34f))
+    for (x in listOf(42f, 53f, 64f)) drawPath(Path().apply { moveTo(x, 26f); quadraticTo(x - 5f, 20f, x, 14f); quadraticTo(x + 5f, 8f, x, 3f) }, p.steam, style = Stroke(2f, cap = StrokeCap.Round))
+}
+
+/** Balanza con la jarra y el agua ya medida. */
+internal fun DrawScope.drawRatio(p: Palette) {
+    val jug = poly(30f, 10f, 70f, 10f, 76f, 58f, 24f, 58f)
+    clipPath(jug) {
+        drawRect(Liquid.Brewed.color, Offset(20f, 26f), Size(60f, 40f))
+        drawRect(Liquid.Crema.color, Offset(20f, 26f), Size(60f, 2.5f))
+    }
+    outline(jug, p)
+    metalRect(p, 16f, 60f, 68f, 5f)
+    metalRect(p, 12f, 67f, 76f, 24f, 5f)
+    drawRoundRect(p.band, Offset(29f, 71f), Size(42f, 16f), CornerRadius(3f))
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true; textSize = 11f; textAlign = android.graphics.Paint.Align.CENTER; color = p.bandInk.toArgb()
+    }
+    drawContext.canvas.nativeCanvas.drawText("250 g", 50f, 83f, paint)
 }

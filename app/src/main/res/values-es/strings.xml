@@ -38,10 +38,16 @@
         <item quantity="one">%d bebida</item>
         <item quantity="other">%d bebidas</item>
     </plurals>
-    <string name="count_note">Total para todas. Los pasos de abajo son para una.</string>
+    <string name="count_note">Total para todas.</string>
+    <string name="note_add">+ Agregar una nota</string>
+    <string name="note_title">Mi nota</string>
+    <string name="note_hint">Por ejemplo: molino en 12, 18,5 g</string>
     <string name="dose_single">Simple</string>
     <string name="dose_double">Doble</string>
     <string name="steps_title">Preparación</string>
+    <string name="steps_shared">Para %d bebidas: la leche al vaporizar es el total; lo demás se repite en cada una.</string>
+    <string name="steps_repeat">Para %d bebidas: repite los pasos en cada una.</string>
+    <string name="steps_jugs">Vaporízala en %1$d tandas: en una jarra de 600 ml caben unos %2$d ml.</string>
     <string name="steps_reset">Empezar de nuevo</string>
     <string name="steps_reset_action">Desmarcar todos los pasos</string>
     <string name="tips_title">Consejos del barista</string>
@@ -84,6 +90,23 @@
     <string name="timer_start">Iniciar</string>
     <string name="timer_stop">Detener</string>
     <string name="timer_reset">Reiniciar</string>
+
+    <!-- Cronómetro guiado de los métodos sin máquina -->
+    <string name="brew_idle">Inicia al empezar a verter.</string>
+    <string name="brew_total">total %s</string>
+    <string name="brew_next">En %1$s: %2$s</string>
+
+    <!-- Recordatorio del cold brew -->
+    <string name="reminder_title">Recordatorio</string>
+    <string name="reminder_idle">Actívalo al guardar el frasco en el refrigerador. Puedes cerrar la app.</string>
+    <string name="reminder_start">Avísame en %d horas</string>
+    <string name="reminder_set">Te avisaremos el %s, cuando esté listo para filtrar.</string>
+    <string name="reminder_cancel">Cancelar aviso</string>
+    <string name="reminder_blocked">Android tiene bloqueadas las notificaciones de la app, así que no podemos avisarte.</string>
+    <string name="reminder_settings">Abrir ajustes</string>
+    <string name="reminder_channel">Avisos de preparación</string>
+    <string name="reminder_ready">Tu cold brew está listo para filtrar</string>
+    <string name="reminder_ready_detail">Ya cumplió 12 horas. Puedes dejarlo hasta 18 para más sabor.</string>
 
     <!-- Acerca de -->
     <string name="about_title">Acerca de</string>
