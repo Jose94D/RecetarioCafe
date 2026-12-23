@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://jose94d.github.io/RecetarioCafe/"><b>Página web</b></a> ·
   <a href="https://github.com/Jose94D/RecetarioCafe/releases/latest/download/RecetasDeCafe.apk"><b>Descargar APK</b></a> ·
   <a href="#instalar">Instalar</a> ·
   <a href="docs/MANUAL-DESARROLLADOR.md">Manual del desarrollador</a>
@@ -101,7 +102,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 
 Requiere Android 8.0 o superior.
 
-1. Descarga el `.apk` desde [la última versión](https://github.com/Jose94D/RecetarioCafe/releases/latest), o compílalo (ver [Compilar](#compilar)) y cópialo al teléfono.
+1. Descarga el `.apk` desde la [página web](https://jose94d.github.io/RecetarioCafe/) o desde [la última versión](https://github.com/Jose94D/RecetarioCafe/releases/latest), o compílalo (ver [Compilar](#compilar)) y cópialo al teléfono.
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
@@ -139,6 +140,7 @@ app/src/main/java/com/recetas/cafe/
 app/src/test/                Pruebas automáticas
 docs/
 ├── MANUAL-DESARROLLADOR.md  Cómo modificar, probar y publicar la app
+├── index.html               Página web del proyecto (GitHub Pages), con fonts/, icon.svg, qr.svg y og.png
 ├── banner.webp              Banner de este README
 └── capturas/                Imágenes de este README
 ```
@@ -149,6 +151,7 @@ Las medidas y los tiempos son un punto de partida: cada café, molino y máquina
 
 ## Documentación
 
+- [Página web](https://jose94d.github.io/RecetarioCafe/): presentación de la app en español e inglés, con descarga y capturas. Es `docs/index.html`, publicada con GitHub Pages desde la carpeta `docs` de `main`: cada cambio que se sube ahí se publica solo.
 - [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md): arquitectura, datos, reglas de escritura de las recetas, pruebas, publicación y cómo extender la app
 - [Firmar la app](FIRMA.md): crear la llave y generar la versión para publicar
 - [Lista de trabajo](PENDIENTES.md): etapas hechas e ideas descartadas

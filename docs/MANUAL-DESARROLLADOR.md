@@ -324,6 +324,15 @@ Para cada versión:
 
    Firma siempre con la misma llave: Android rechaza la actualización si cambia.
 
+### Página web
+
+La [página del proyecto](https://jose94d.github.io/RecetarioCafe/) es `docs/index.html`, sin herramientas de compilación. GitHub Pages la publica desde la carpeta `docs` de `main`.
+
+- La versión y el tamaño del APK se leen solos del último release. El botón y el código QR dependen de que el archivo se llame `RecetasDeCafe.apk`.
+- La carta y el celular interactivo de la portada (5 recetas) son copias de `Recipes.kt`: si cambias una receta, actualízala también ahí.
+- Está en español e inglés: cada texto va dos veces, en un `<span class="es">` y un `<span class="en">`, y en el celular interactivo como `[español, inglés]`. Cambia siempre los dos.
+- Usa las imágenes de `docs/capturas`, así que se renueva al cambiarlas.
+
 ## 9. Limitaciones conocidas
 
 - **Los pasos marcados se guardan por posición.** Si una actualización quita o reordena pasos, pueden quedar marcas en el paso equivocado.
