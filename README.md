@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Jose94D/RecetarioCafe/releases"><b>Descargas</b></a> ·
+  <a href="https://github.com/Jose94D/RecetarioCafe/releases/latest/download/RecetasDeCafe.apk"><b>Descargar APK</b></a> ·
   <a href="#instalar">Instalar</a> ·
   <a href="docs/MANUAL-DESARROLLADOR.md">Manual del desarrollador</a>
 </p>
@@ -14,7 +14,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 
 > Para usar la app, el punto de partida es [Instalar](#instalar). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
 
-> **Estado:** todas las funciones principales andan, probadas en el emulador. Falta publicar la primera versión descargable. Sigue la prueba de uso diario, preparando café de verdad, para ajustar las recetas.
+> **Estado:** todas las funciones principales andan, probadas en el emulador. Sigue la prueba de uso diario, preparando café de verdad, para ajustar las recetas.
 
 ## Capturas
 
@@ -78,7 +78,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 
 **Próximos pasos:**
 
-- Llave de firma propia y primera versión descargable en GitHub.
+- Llave de firma propia y publicación en Google Play.
 
 ## Privacidad
 
@@ -101,7 +101,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 
 Requiere Android 8.0 o superior.
 
-1. Descarga el `.apk` desde [las versiones publicadas](https://github.com/Jose94D/RecetarioCafe/releases). Mientras no haya ninguna, compílalo (ver [Compilar](#compilar)) y cópialo al teléfono.
+1. Descarga el `.apk` desde [la última versión](https://github.com/Jose94D/RecetarioCafe/releases/latest), o compílalo (ver [Compilar](#compilar)) y cópialo al teléfono.
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
