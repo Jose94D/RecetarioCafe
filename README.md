@@ -4,7 +4,7 @@
 
 App Android con recetas de cafetería para preparar en casa o detrás de la barra. Reúne 19 bebidas paso a paso, con sus medidas, un cronómetro de extracción y las técnicas básicas del barista.
 
-Funciona **100% dentro del teléfono**: sin internet, sin cuentas y sin anuncios.
+Funciona **sin conexión**, sin cuentas y sin anuncios. Solo usa internet para buscar actualizaciones, al abrir **Acerca de**.
 
 > **Estado:** versión 1.0 terminada. Sigue la prueba de uso diario, preparando café de verdad, para ajustar las recetas.
 
@@ -18,7 +18,7 @@ Funciona **100% dentro del teléfono**: sin internet, sin cuentas y sin anuncios
 </p>
 <p align="center">
   <img src="docs/capturas/tecnicas.png" width="240" alt="Lista de técnicas básicas del barista">
-  <img src="docs/capturas/extraccion.png" width="240" alt="Técnica de extracción con calculadora 1:2 y cronómetro">
+  <img src="docs/capturas/extraccion.png" width="240" alt="Técnica de extracción con dibujos explicativos, calculadora 1:2 y cronómetro">
   <img src="docs/capturas/oscuro.png" width="240" alt="Receta del caramel macchiato en modo oscuro">
 </p>
 
@@ -26,7 +26,7 @@ Funciona **100% dentro del teléfono**: sin internet, sin cuentas y sin anuncios
 - **Receta:** la taza ilustrada capa por capa y el cronómetro de extracción.
 - **Preparación:** ingredientes según la dosis y la cantidad, y pasos que se marcan al avanzar.
 - **Técnicas:** lo esencial detrás de cada receta, más un glosario.
-- **Extracción:** calculadora de proporción y cronómetro con el tiempo objetivo.
+- **Extracción:** dibujos de cada momento, calculadora de proporción y cronómetro con el tiempo objetivo.
 - **Modo oscuro:** sigue el tema del teléfono.
 
 ## Funciones
@@ -44,15 +44,18 @@ Funciona **100% dentro del teléfono**: sin internet, sin cuentas y sin anuncios
 - **Cronómetro de extracción** con el tiempo objetivo de cada bebida: indica cuándo cortar y, al detenerlo, si quedó corto o largo y cómo corregir la molienda.
 - **Simple o doble:** al cambiar la dosis se ajustan los ingredientes y los pasos.
 - **Cantidad:** multiplica los ingredientes para preparar hasta 12 bebidas.
-- **Técnicas básicas:** nueve fichas, desde moler y dosificar hasta el latte art, las leches vegetales y la limpieza. Cada receta enlaza a las que necesita.
+- **Técnicas básicas:** nueve fichas con dibujos explicativos, desde moler y dosificar hasta el latte art, las leches vegetales y la limpieza. Cada receta enlaza a las que necesita.
 - **Calculadora 1:2:** según los gramos de café, indica cuánto espresso debe caer en la taza.
 - **Favoritos y buscador:** busca por nombre o ingrediente, sin importar los acentos.
 - **Pensada para manos ocupadas:** la pantalla no se apaga durante la preparación y los pasos marcados se conservan.
+- **Acerca de:** muestra la versión instalada y, si hay una más nueva en GitHub, sus novedades y un botón que la descarga e instala.
 - **Atajos:** al mantener presionado el ícono se abre directo el cronómetro o las técnicas.
 
 ## Privacidad
 
-La app no pide acceso a internet, ubicación, cámara ni archivos. Solo guarda los favoritos y los pasos marcados, y no tiene analítica ni anuncios.
+La app no pide acceso a ubicación, cámara ni archivos, y no tiene analítica ni anuncios. Los favoritos y los pasos marcados se guardan en el teléfono.
+
+Internet se usa solo al abrir **Acerca de**, para consultar en GitHub si hay una versión nueva y, si la aceptas, descargarla. La app no envía datos tuyos; como en cualquier visita, GitHub ve la dirección IP.
 
 ## Tecnología
 
@@ -91,6 +94,8 @@ app/src/main/java/com/recetas/cafe/
 ├── Cup.kt                   Dibujo de las tazas
 ├── Recipes.kt               Las 19 recetas, el buscador y las cantidades
 ├── Techniques.kt            Las técnicas y el glosario
+├── Drawings.kt              Dibujos que explican las técnicas
+├── About.kt                 Acerca de y actualización desde GitHub
 └── Theme.kt                 Colores y tipografía
 app/src/test/                Pruebas automáticas
 docs/

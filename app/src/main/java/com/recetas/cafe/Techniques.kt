@@ -14,6 +14,8 @@ data class Technique(
     val shot: IntRange? = null,
     /** Ids de las recetas cuyas tazas muestran los dibujos que se explican aquí. */
     val cups: List<String> = emptyList(),
+    /** Dibujos explicativos, tres por técnica. Las funciones que los pintan están en Drawings.kt. */
+    val panels: List<Panel> = emptyList(),
 )
 
 /** Busca en el nombre, la descripción, los pasos y los consejos. */
@@ -53,6 +55,11 @@ val TECHNIQUES = listOf(
             "Cambia una sola cosa a la vez (dosis o molienda) para saber qué funcionó.",
             "Guarda el café en grano en un envase hermético, lejos de la luz y el calor. No en el refrigerador.",
         ),
+        panels = listOf(
+            Panel("Moler fino", "Entre azúcar y sal fina.") { drawGrind(it) },
+            Panel("Pesar", "Simple 7–9 g, doble 16–20 g.") { drawWeigh(it) },
+            Panel("Repartir", "Sin grumos y parejo.") { drawSpread(it) },
+        ),
     ),
     Technique(
         "tec-compactar", "Distribuir y compactar", "Una cama pareja para que el agua pase igual por todo el café.",
@@ -67,6 +74,11 @@ val TECHNIQUES = listOf(
             "La fuerza exacta importa menos que prensar recto y siempre igual.",
             "No golpees el portafiltro después de prensar: la cama se agrieta y el agua se canaliza.",
             "Si el disco usado sale aguado o con agujeros, revisa la distribución.",
+        ),
+        panels = listOf(
+            Panel("Recto", "Bien: el agua pasa pareja.") { drawTamp(it, 0f) },
+            Panel("Inclinado", "Mal: pasa más por un lado.") { drawTamp(it, 10f) },
+            Panel("Agrietado", "Mal: el agua se cuela.") { drawCrack(it) },
         ),
     ),
     Technique(
@@ -84,6 +96,11 @@ val TECHNIQUES = listOf(
             "Usa la calculadora y el cronómetro de esta ficha para medir cada extracción.",
         ),
         shot = 25..30,
+        panels = listOf(
+            Panel("Al inicio", "Primeras gotas, oscuras.") { drawPour(it, 0) },
+            Panel("En marcha", "Chorro continuo, color miel.") { drawPour(it, 1) },
+            Panel("A los 25–30 s", "Se aclara y adelgaza: corta.") { drawPour(it, 2) },
+        ),
     ),
     Technique(
         "tec-ajustar", "Ajustar la molienda", "Leer la taza y corregir: ácido o amargo.",
@@ -98,6 +115,11 @@ val TECHNIQUES = listOf(
             "Ácido es poca extracción; amargo es demasiada. Lo ideal es dulce con un final agradable.",
             "El café cambia día a día: revisa la molienda cada mañana y al abrir una bolsa nueva.",
             "Ácido y amargo a la vez suele ser canalización: revisa la distribución y el prensado.",
+        ),
+        panels = listOf(
+            Panel("Muy gruesa", "Cae rápido y sale ácido. Muele más fino.") { drawGrindSize(it, 0) },
+            Panel("En su punto", "25–30 s, sabor equilibrado.") { drawGrindSize(it, 1) },
+            Panel("Muy fina", "Gotea y sale amargo. Muele más grueso.") { drawGrindSize(it, 2) },
         ),
     ),
     Technique(
@@ -118,6 +140,11 @@ val TECHNIQUES = listOf(
             "No pases de 65 °C: la leche pierde dulzor y la espuma se rompe.",
             "No vuelvas a calentar leche ya texturizada: empieza con leche fría.",
         ),
+        panels = listOf(
+            Panel("Estirar", "Punta apenas bajo la superficie: entra aire.") { drawStretch(it) },
+            Panel("Remolino", "Punta más hundida: la leche gira.") { drawWhirl(it) },
+            Panel("Lista", "Lisa y brillante, a 55–65 °C.") { drawSilky(it) },
+        ),
     ),
     Technique(
         "tec-espumas", "Tipos de espuma", "Cuánto aire lleva cada bebida.",
@@ -130,6 +157,11 @@ val TECHNIQUES = listOf(
         listOf(
             "Siempre es microespuma: lo que cambia es la cantidad de aire, no el tamaño de las burbujas.",
             "La espuma se separa de la leche en segundos: sirve enseguida o vuelve a girar la jarra.",
+        ),
+        panels = listOf(
+            Panel("Flat white", "Medio centímetro.") { drawFoam(it, 4f) },
+            Panel("Latte", "Un centímetro.") { drawFoam(it, 8f) },
+            Panel("Capuchino", "De 2 a 3 cm.") { drawFoam(it, 20f) },
         ),
     ),
     Technique(
@@ -148,6 +180,11 @@ val TECHNIQUES = listOf(
             "Soya: espuma firme, pero se corta con el café ácido o muy caliente. Elige un tueste medio u oscuro y vierte despacio.",
             "Si es por alergia, usa jarra y paño limpios y limpia bien la lanceta antes. Revisa la etiqueta: la soya y la almendra son alérgenos, y la avena puede tener gluten. En una máquina compartida siempre pueden quedar trazas.",
         ),
+        panels = listOf(
+            Panel("Avena", "Cremosa: la más fácil.") { drawPlantMilk(it, 0) },
+            Panel("Almendra", "Ligera: baja rápido.") { drawPlantMilk(it, 1) },
+            Panel("Soya", "Firme, pero puede cortarse.") { drawPlantMilk(it, 2) },
+        ),
     ),
     Technique(
         "tec-latte-art", "Dibujos con la espuma", "Corazón, tulipán y roseta.",
@@ -165,6 +202,11 @@ val TECHNIQUES = listOf(
             "Practica con agua y una gota de detergente para no gastar leche.",
         ),
         cups = listOf("flat-white", "capuchino", "latte"),
+        panels = listOf(
+            Panel("Desde alto", "A unos 10 cm: la leche se hunde.") { drawArtPour(it, 0) },
+            Panel("Acercar", "Casi tocando: aparece el blanco.") { drawArtPour(it, 1) },
+            Panel("Cruzar", "Subir la jarra y cortar el dibujo.") { drawArtPour(it, 2) },
+        ),
     ),
     Technique(
         "tec-limpieza", "Limpieza básica", "Después de cada café y al cerrar el día.",
@@ -181,20 +223,29 @@ val TECHNIQUES = listOf(
             "Deja el portafiltro puesto en la máquina para que se mantenga caliente.",
             "Si la lanceta tiene agujeros tapados, remójala en agua caliente y destápalos con un alfiler.",
         ),
+        panels = listOf(
+            Panel("Purgar", "El grupo, después de cada café.") { drawFlush(it) },
+            Panel("Limpiar", "La lanceta, después de cada leche.") { drawWipe(it) },
+            Panel("Retrolavar", "Con la canasta ciega, al cerrar.") { drawBackflush(it) },
+        ),
     ),
 )
 
-/** Glosario que se muestra bajo la lista de técnicas: término y definición, en orden alfabético. */
+/** Glosario que se muestra bajo la lista de técnicas: grupos con sus términos y definiciones, en orden alfabético. */
 val TERMS = listOf(
-    "Canalización" to "El agua encuentra un camino fácil y se salta parte del café: el espresso sale ácido y amargo a la vez.",
-    "Canasta ciega" to "Canasta sin agujeros que se usa para retrolavar el grupo.",
-    "Crema" to "Espuma dorada sobre el espresso, hecha de aceites y gas del café.",
-    "Dosis" to "Gramos de café molido que van en el portafiltro.",
-    "Grupo" to "La parte de la máquina donde se encaja el portafiltro y por donde sale el agua.",
-    "Lanceta" to "Tubo de vapor para calentar y texturizar la leche.",
-    "Microespuma" to "Leche con burbujas tan finas que no se ven: brilla y permite dibujar.",
-    "Portafiltro" to "El mango con la canasta donde va el café.",
-    "Purgar" to "Dejar salir agua o vapor unos segundos para limpiar.",
-    "Ratio" to "Relación entre café molido y espresso en la taza; por ejemplo, 1:2.",
-    "Tamper" to "Prensa con la que se compacta el café en la canasta.",
+    "La máquina" to listOf(
+        "Canasta ciega" to "Canasta sin agujeros, para retrolavar el grupo.",
+        "Grupo" to "Donde se encaja el portafiltro y por donde sale el agua.",
+        "Lanceta" to "Tubo de vapor para calentar y texturizar la leche.",
+        "Portafiltro" to "El mango con la canasta donde va el café.",
+        "Purgar" to "Dejar salir agua o vapor unos segundos para limpiar.",
+        "Tamper" to "Prensa con la que se compacta el café en la canasta.",
+    ),
+    "El café y la leche" to listOf(
+        "Canalización" to "El agua se cuela por un camino fácil y se salta parte del café: sale ácido y amargo a la vez.",
+        "Crema" to "Espuma dorada sobre el espresso, hecha de aceites y gas del café.",
+        "Dosis" to "Gramos de café molido que van en el portafiltro.",
+        "Microespuma" to "Leche con burbujas tan finas que no se ven: brilla y permite dibujar.",
+        "Ratio" to "Relación entre café molido y espresso en la taza; por ejemplo, 1:2.",
+    ),
 )

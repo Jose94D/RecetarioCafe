@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,7 +151,7 @@ private fun Modifier.cupBounds(id: String, corner: Dp): Modifier {
  * Raíz de la app: guarda el estado y decide qué pantalla se ve.
  *
  * La navegación es una sola variable, `selected`: null es el menú; [TECHNIQUES_LIST], la lista de técnicas;
- * y cualquier otro valor es el id de una receta o de una técnica.
+ * [ABOUT], la pantalla "Acerca de"; y cualquier otro valor es el id de una receta o de una técnica.
  *
  * [start] es la primera pantalla cuando se abre desde un atajo del ícono. Con null se muestra la
  * animación de inicio y después el menú.
@@ -235,6 +236,7 @@ fun App(start: String? = null) {
                 c != null -> DetailScreen(c, c.id in favs, { toggleFav(c.id) }, done[c.id] ?: emptySet(), { toggle(c.id, it) }, { save(c.id, emptySet()) }, ::open, ::back)
                 t != null -> TechniqueScreen(t, origin, done[t.id] ?: emptySet(), { toggle(t.id, it) }, { save(t.id, emptySet()) }, ::back)
                 id == TECHNIQUES_LIST -> TechniquesScreen(::open, ::back)
+                id == ABOUT -> AboutScreen(::back)
                 else -> MenuScreen(filter, { filter = it; onlyFavs = false }, favs, ::toggleFav, onlyFavs, { onlyFavs = true; filter = null }, query, { query = it }, listState, ::open)
             }
             }
@@ -268,7 +270,10 @@ private fun MenuScreen(filter: Family?, onFilter: (Family?) -> Unit, favs: Set<S
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Band {
-                Text(stringResource(R.string.app_name), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 46.sp, lineHeight = 46.sp, color = p.bandInk, modifier = Modifier.semantics { heading() })
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(stringResource(R.string.app_name), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 46.sp, lineHeight = 46.sp, color = p.bandInk, modifier = Modifier.weight(1f).semantics { heading() })
+                    InfoButton { onOpen(ABOUT) }
+                }
                 Text(pluralStringResource(R.plurals.menu_subtitle, COFFEES.size, COFFEES.size), fontSize = 15.sp, color = p.bandInk2, modifier = Modifier.padding(top = 6.dp))
                 SearchField(query, onQuery)
                 Row(
@@ -763,14 +768,9 @@ private fun TechniquesScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
             TECHNIQUES.forEachIndexed { k, t ->
                 FadeUp(key = "lista-${t.id}", order = k) { LinkRow(t.name, t.tagline) { onOpen(t.id) } }
             }
-            Surface(Modifier.padding(16.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
-                    Text(stringResource(R.string.terms_title), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = p.ink, modifier = Modifier.semantics { heading() })
-                    TERMS.forEach { (term, meaning) ->
-                        Text(term, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = p.ink, modifier = Modifier.padding(top = 12.dp))
-                        Text(meaning, fontSize = 15.sp, lineHeight = 22.sp, color = p.ink2)
-                    }
-                }
+            SectionTitle(stringResource(R.string.terms_title))
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TERMS.forEach { (group, terms) -> TermsCard(group, terms, Modifier.fillMaxWidth()) }
             }
         }
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -797,6 +797,7 @@ private fun TechniqueScreen(t: Technique, from: String?, done: Set<Int>, onToggl
             Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            PanelsCard(t.panels, Modifier.fillMaxWidth())
             if (t.cups.isNotEmpty()) ArtCard(t.cups, Modifier.fillMaxWidth())
             t.shot?.let {
                 RatioCard(it, Modifier.fillMaxWidth())
@@ -806,6 +807,59 @@ private fun TechniqueScreen(t: Technique, from: String?, done: Set<Int>, onToggl
             TipsCard(t.id, t.tips, t.steps.size + 2, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+    }
+}
+
+/** Dibujos que explican la técnica, lado a lado para compararlos; con letra grande, uno bajo otro. */
+@Composable
+private fun PanelsCard(panels: List<Panel>, modifier: Modifier) {
+    val p = LocalPalette.current
+    @Composable
+    fun Caption(panel: Panel, align: TextAlign) {
+        Text(panel.title, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 22.sp, color = p.ink, textAlign = align, style = TextStyle(fontFeatureSettings = "lnum"))
+        Text(panel.detail, fontSize = 13.sp, lineHeight = 18.sp, color = p.ink2, textAlign = align, modifier = Modifier.padding(top = 2.dp))
+    }
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
+        if (LocalDensity.current.fontScale > 1.3f) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                panels.forEach { panel ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PanelFigure(panel, Modifier.size(104.dp))
+                        Column(Modifier.padding(start = 16.dp)) { Caption(panel, TextAlign.Start) }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                panels.forEach { panel ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PanelFigure(panel, Modifier.widthIn(max = 140.dp).fillMaxWidth().aspectRatio(1f))
+                        Spacer(Modifier.height(10.dp))
+                        Caption(panel, TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Un grupo del glosario: término a la izquierda y definición a la derecha; con letra grande, una bajo otra. */
+@Composable
+private fun TermsCard(group: String, terms: List<Pair<String, String>>, modifier: Modifier) {
+    val p = LocalPalette.current
+    val bigText = LocalDensity.current.fontScale > 1.3f
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(group, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = p.acc, modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
+            terms.forEachIndexed { k, (term, meaning) ->
+                if (k > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                val name = @Composable { m: Modifier -> Text(term, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 22.sp, color = p.ink, modifier = m) }
+                val text = @Composable { m: Modifier -> Text(meaning, fontSize = 14.sp, lineHeight = 20.sp, color = p.ink2, modifier = m) }
+                // Se leen juntos en el lector de pantalla.
+                if (bigText) Column(Modifier.padding(vertical = 12.dp).semantics(mergeDescendants = true) {}) { name(Modifier); text(Modifier.padding(top = 2.dp)) }
+                else Row(Modifier.padding(vertical = 12.dp).semantics(mergeDescendants = true) {}) { name(Modifier.width(124.dp).alignByBaseline()); text(Modifier.weight(1f).alignByBaseline()) }
+            }
+        }
     }
 }
 
@@ -912,7 +966,7 @@ private fun LinkRow(title: String, detail: String, modifier: Modifier = Modifier
 
 /** Enlace para volver. [action] es lo que anuncia el lector de pantalla. */
 @Composable
-private fun BackLink(label: String, action: String, onBack: () -> Unit) {
+internal fun BackLink(label: String, action: String, onBack: () -> Unit) {
     Text(
         label, fontSize = 15.sp, color = LocalPalette.current.bandInk2,
         modifier = Modifier
@@ -920,6 +974,24 @@ private fun BackLink(label: String, action: String, onBack: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = action) { onBack() }
             .padding(vertical = 14.dp, horizontal = 2.dp),
     )
+}
+
+/** Botón "i" del menú, que abre [AboutScreen]. */
+@Composable
+private fun InfoButton(onClick: () -> Unit) {
+    val color = LocalPalette.current.bandInk2
+    val label = stringResource(R.string.about_title)
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(22.dp)) {
+            val w = 1.6.dp.toPx()
+            drawCircle(color, size.width / 2f - w / 2f, style = Stroke(w))
+            drawLine(color, Offset(center.x, size.height * .46f), Offset(center.x, size.height * .72f), w, StrokeCap.Round)
+            drawCircle(color, w * .7f, Offset(center.x, size.height * .3f))
+        }
+    }
 }
 
 /** Botón de favorito: estrella llena si [on], vacía si no. */
@@ -933,7 +1005,7 @@ private fun Star(c: Coffee, on: Boolean, color: Color, onToggle: () -> Unit) {
     ) { Text(if (on) "★" else "☆", fontSize = 22.sp, color = color, modifier = Modifier.clearAndSetSemantics { contentDescription = label }) }
 }
 
-/** Título de una sección del menú. */
+/** Título de una sección. */
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -944,7 +1016,7 @@ private fun SectionTitle(text: String) {
 
 /** Franja café de la parte superior de cada pantalla. */
 @Composable
-private fun Band(content: @Composable () -> Unit) {
+internal fun Band(content: @Composable () -> Unit) {
     val p = LocalPalette.current
     Column(
         Modifier

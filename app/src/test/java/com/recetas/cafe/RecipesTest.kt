@@ -93,7 +93,7 @@ class RecipesTest {
     // ---------- Datos ----------
 
     @Test fun `los identificadores son unicos`() {
-        val ids = COFFEES.map { it.id } + TECHNIQUES.map { it.id } + TECHNIQUES_LIST
+        val ids = COFFEES.map { it.id } + TECHNIQUES.map { it.id } + TECHNIQUES_LIST + ABOUT
         assertEquals(ids.size, ids.toSet().size)
     }
 
@@ -111,6 +111,33 @@ class RecipesTest {
 
     @Test fun `la ficha de dibujos muestra bebidas que existen y llevan dibujo`() {
         for (t in TECHNIQUES) for (id in t.cups) assertTrue(id, coffee(id).art != Art.None)
+    }
+
+    @Test fun `toda tecnica tiene tres dibujos con su texto`() {
+        for (t in TECHNIQUES) {
+            assertEquals(t.id, 3, t.panels.size)
+            assertTrue(t.id, t.panels.all { it.title.isNotBlank() && it.detail.isNotBlank() })
+        }
+    }
+
+    @Test fun `los terminos van en orden alfabetico y sin repetirse`() {
+        for ((group, terms) in TERMS) assertEquals(group, terms.map { it.first }.sorted(), terms.map { it.first })
+        val all = TERMS.flatMap { it.second }.map { it.first }
+        assertEquals(all.toSet().size, all.size)
+    }
+
+    // ---------- Actualizaciones ----------
+
+    @Test fun `las versiones se comparan numero por numero`() {
+        for ((tag, current) in listOf("v1.1" to "1.0", "v1.10" to "1.9", "2.0" to "1.9.9", "v1.0.1" to "1.0")) assertTrue(tag, isNewer(tag, current))
+        for ((tag, current) in listOf("v1.0" to "1.0", "v1.0" to "1.0.0", "v0.9" to "1.0")) assertFalse(tag, isNewer(tag, current))
+    }
+
+    @Test fun `las novedades son la primera seccion y sin marcas`() {
+        val body = "## Novedades\r\n\r\n- **Técnicas** con `dibujos`.\r\n- Otra cosa.\r\n\r\n## Instalar\r\n\r\nDescarga el APK."
+        assertEquals("• Técnicas con dibujos.\n• Otra cosa.", releaseNotes(body))
+        assertEquals("Solo texto.", releaseNotes("Solo texto."))
+        assertEquals("", releaseNotes(""))
     }
 
     /** El atajo del ícono abre esta técnica por su id; si cambia, el atajo deja de funcionar. */

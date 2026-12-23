@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo único que se comparte con el instalador de Android es la actualización descargada. -->
+<paths>
+    <cache-path name="update" path="update/" />
+</paths>

@@ -45,14 +45,16 @@ AGP 9 ya incluye Kotlin, por eso no aparece el plugin `kotlin-android`.
 
 ## 2. Cómo está organizada
 
-Es una app de una sola actividad, hecha con Jetpack Compose. No tiene base de datos, red ni ViewModels: el contenido vive en el código y el estado, en la función `App`.
+Es una app de una sola actividad, hecha con Jetpack Compose. No tiene base de datos ni ViewModels, y solo usa la red para buscar actualizaciones: el contenido vive en el código y el estado, en la función `App`.
 
 | Archivo | Responsabilidad |
 |---|---|
 | `MainActivity.kt` | Punto de entrada. Traduce los atajos del ícono a la pantalla inicial |
-| `Screens.kt` | Navegación (`App`), las cuatro pantallas y sus tarjetas, incluido el cronómetro |
+| `Screens.kt` | Navegación (`App`), las pantallas principales y sus tarjetas, incluido el cronómetro |
 | `Recipes.kt` | Modelo `Coffee`, las recetas, el buscador y el cálculo de dosis y cantidades |
 | `Techniques.kt` | Modelo `Technique`, las técnicas, el glosario y los enlaces desde las recetas |
+| `Drawings.kt` | Dibujos que explican las técnicas |
+| `About.kt` | Pantalla "Acerca de" y actualización desde GitHub |
 | `Cup.kt` | Dibujo de las tazas: capas, vapor, decoración y arte latte |
 | `Intro.kt` | Animación de inicio |
 | `Theme.kt` | Colores claros y oscuros, tipografía y curva de animación |
@@ -67,6 +69,7 @@ No usa la librería Navigation. Una sola variable, `selected`, decide qué panta
 flowchart LR
     Intro --> Menu["Menú<br/>selected = null"]
     Menu --> Receta["Receta<br/>id de Coffee"]
+    Menu --> Acerca["Acerca de<br/>acerca"]
     Menu --> Lista["Lista de técnicas<br/>tecnicas"]
     Menu -->|desde el buscador| Tecnica
     Receta --> Tecnica["Técnica<br/>id que empieza con tec-"]
@@ -154,6 +157,7 @@ listOf(
 Tiene `id` (empieza con `tec-`), `name`, `tagline`, `steps` y `tips`. Además:
 
 - `shot` agrega la calculadora y el cronómetro.
+- `panels` son sus tres dibujos explicativos, cada uno con título, detalle y la función que lo pinta.
 - `cups` muestra las tazas de esas recetas, que deben tener arte latte.
 - Sus pasos no admiten `{simple|doble}`.
 
@@ -189,8 +193,8 @@ El menú, el buscador, los favoritos, el dibujo y los enlaces se actualizan solo
 
 ### Agregar una técnica o un término
 
-- **Técnica:** añade un `Technique` a `TECHNIQUES`, en `Techniques.kt`. Para enlazarla desde recetas, agrega su regla en `Coffee.techniques()`.
-- **Término:** añade `"Término" to "Definición."` a `TERMS`, en orden alfabético.
+- **Técnica:** añade un `Technique` a `TECHNIQUES`, en `Techniques.kt`, con sus tres `panels`. Cada dibujo es una función de `Drawings.kt` que pinta en un cuadro de 100 × 100; reutiliza sus piezas, como `metalRect`, `arrow` o `shotCup`. Para enlazarla desde recetas, agrega su regla en `Coffee.techniques()`.
+- **Término:** añade `"Término" to "Definición."` al grupo que corresponda de `TERMS`, en orden alfabético.
 
 ### Agregar un ingrediente visible, una decoración o un arte latte
 
@@ -239,6 +243,14 @@ Las etiquetas se separan solas para no encimarse. En las bebidas con hielo no se
 
 `TimerCard` recibe el rango objetivo y cambia de mensaje según el tiempo: antes, dentro o después del rango. Vibra al entrar y al salir de él, y se detiene solo a los 90 segundos. Su estado (`ShotTimer`) se guarda en la pantalla, para que siga contando al girar el teléfono.
 
+### Actualizaciones
+
+Al abrir "Acerca de", `Updater.check` consulta el último release del repositorio en GitHub y compara su etiqueta con el `versionName` instalado. Si es más nueva, muestra sus novedades y el botón **Actualizar**, que descarga el APK a la caché y abre el instalador de Android.
+
+- `isNewer` compara número por número: `1.10` es más nueva que `1.9`.
+- `releaseNotes` muestra solo la primera sección de las notas del release.
+- `Updater` vive fuera de la pantalla, para que girar el teléfono no corte la descarga.
+
 ### Animaciones
 
 - **`Gentle`** (`Theme.kt`) es la curva de casi todas. Úsala para que el movimiento se sienta igual en toda la app.
@@ -259,7 +271,7 @@ Las etiquetas se separan solas para no encimarse. En las bebidas con hielo no se
 
 ## 7. Pruebas
 
-Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 18 y corren en el computador, sin emulador.
+Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 22 y corren en el computador, sin emulador.
 
 | Grupo | Qué protege |
 |---|---|
@@ -267,7 +279,8 @@ Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 18 y corren e
 | Cantidad | Que se multipliquen las medidas, y solo ellas |
 | Búsqueda | Tildes, mayúsculas y varias palabras |
 | Enlaces | Que cada receta lleve a sus técnicas |
-| Datos | Identificadores únicos, fichas completas y capas que encajan |
+| Datos | Identificadores únicos, fichas completas con sus dibujos, términos ordenados y capas que encajan |
+| Actualizaciones | Comparación de versiones y novedades del release |
 
 No cubren pantallas ni animaciones. Antes de publicar, revisa a mano:
 
@@ -278,6 +291,7 @@ No cubren pantallas ni animaciones. Antes de publicar, revisa a mano:
 - [ ] Favoritos y pasos marcados, después de cerrar y abrir la app
 - [ ] El botón atrás: receta → técnica → receta → menú
 - [ ] Los dos atajos del ícono
+- [ ] Acerca de, con y sin conexión
 - [ ] Modo oscuro, letra grande y pantalla horizontal
 
 Para probar como si fuera la primera vez, borra los datos de la app. **Esto elimina los favoritos y pasos marcados de ese dispositivo:**
@@ -303,6 +317,13 @@ Para cada versión:
 
 4. Pruébala instalada: esta versión pasa por R8, que optimiza el código y podría comportarse distinto a la de desarrollo.
 
+5. Publica el release en GitHub, para que la app lo ofrezca como actualización:
+   - **Etiqueta:** `v` seguida del `versionName`, por ejemplo `v1.1`.
+   - **Archivo:** un solo `.apk`, el firmado. No lo marques como *pre-release*: la app no los ve.
+   - **Notas:** empieza con `## Novedades` y una lista. Lo que vaya después, en otra sección, no se muestra en la app.
+
+   Firma siempre con la misma llave: Android rechaza la actualización si cambia.
+
 ## 9. Limitaciones conocidas
 
 - **Los pasos marcados se guardan por posición.** Si una actualización quita o reordena pasos, pueden quedar marcas en el paso equivocado.
@@ -320,5 +341,6 @@ Para cada versión:
 | El emulador se cierra o queda en negro | Inícialo con `-gpu host` |
 | El APK de release no se instala | Sin `keystore.properties` queda sin firmar: ver [FIRMA.md](../FIRMA.md) |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | La instalada tiene otra firma. Hay que desinstalarla, lo que borra sus datos |
+| "Tienes la última versión", pero hay una más nueva | La etiqueta no supera al `versionName` instalado, el release es borrador o *pre-release*, o le falta el `.apk` |
 | No aparece el selector simple o doble | Falta un `{simple\|doble}` en los pasos o ingredientes |
 | Un ingrediente no se multiplica | Revisa la regla 2 de la [sección 3](#reglas-de-escritura) |

@@ -85,6 +85,27 @@
     <string name="timer_stop">Detener</string>
     <string name="timer_reset">Reiniciar</string>
 
+    <!-- Acerca de -->
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">Versión</string>
+    <string name="about_updates">Actualizaciones</string>
+    <string name="about_developer">Desarrollador</string>
+    <string name="about_profile">Perfil</string>
+    <string name="about_repo">Repositorio</string>
+    <string name="about_open">Abrir</string>
+    <string name="update_checking">Buscando…</string>
+    <string name="update_none">Tienes la última versión</string>
+    <string name="update_check_failed">No se pudo revisar. ¿Hay internet?</string>
+    <string name="update_available">Disponible: %s</string>
+    <string name="update_downloading">Descargando la versión %s…</string>
+    <string name="update_download_failed">No se pudo descargar. Revisa tu conexión.</string>
+    <string name="update_ready">Versión %s lista para instalar</string>
+    <string name="update_notes">Novedades</string>
+    <string name="update_check">Revisar</string>
+    <string name="update_do">Actualizar</string>
+    <string name="update_retry">Reintentar</string>
+    <string name="update_install">Instalar</string>
+
     <!-- Dibujo de la taza, para los lectores de pantalla -->
     <string name="figure_desc">Ilustración de %1$s, de abajo hacia arriba: %2$s.</string>
     <string name="figure_extras">Con %s.</string>
