@@ -1,113 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Textos de la interfaz. El contenido de las recetas y técnicas está en Recipes.kt y Techniques.kt. -->
+<!-- Textos de la interfaz en inglés, el idioma de todo teléfono que no esté en español. Los de español están en values-es. -->
 <resources>
-    <string name="app_name">Recetas de café</string>
-    <string name="intro_tagline">Del grano a la taza</string>
+    <string name="app_name">Coffee Recipes</string>
+    <string name="intro_tagline">From bean to cup</string>
 
     <!-- Menú -->
     <plurals name="menu_subtitle">
-        <item quantity="one">%d bebida de cafetería, paso a paso.</item>
-        <item quantity="other">%d bebidas de cafetería, paso a paso.</item>
+        <item quantity="one">%d café drink, step by step.</item>
+        <item quantity="other">%d café drinks, step by step.</item>
     </plurals>
-    <string name="filter_all">Todas</string>
-    <string name="filter_favorites">★ Favoritos</string>
-    <string name="favorite">Favorito: %s</string>
-    <string name="favorites_empty">Aún no tienes favoritos. Toca la estrella de una bebida para guardarla aquí.</string>
-    <string name="search_hint">Buscar bebida o ingrediente</string>
-    <string name="search_clear">Borrar búsqueda</string>
-    <string name="search_empty">Nada coincide con «%s». Prueba con otro nombre o ingrediente.</string>
-    <string name="menu_footer">Medidas de referencia: ajústalas a tu máquina y a tu café.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_favorites">★ Favourites</string>
+    <string name="favorite">Favourite: %s</string>
+    <string name="favorites_empty">You have no favourites yet. Tap a drink\'s star to save it here.</string>
+    <string name="search_hint">Search drink or ingredient</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_empty">Nothing matches “%s”. Try another name or ingredient.</string>
+    <string name="menu_footer">Reference measures: adjust them to your machine and your coffee.</string>
 
     <!-- Receta -->
-    <string name="back">"‹  Menú"</string>
-    <string name="back_action">Volver al menú</string>
+    <string name="back">"‹  Menu"</string>
+    <string name="back_action">Back to menu</string>
     <string name="vessel_size">%1$s %2$s</string>
     <plurals name="steps_count">
-        <item quantity="one">%d paso</item>
-        <item quantity="other">%d pasos</item>
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
     </plurals>
     <plurals name="steps_done">
-        <item quantity="one">%1$d de %2$d paso</item>
-        <item quantity="other">%1$d de %2$d pasos</item>
+        <item quantity="one">%1$d of %2$d step</item>
+        <item quantity="other">%1$d of %2$d steps</item>
     </plurals>
-    <string name="ingredients">Ingredientes</string>
-    <string name="count_label">Cantidad</string>
-    <string name="count_less">Una menos</string>
-    <string name="count_more">Una más</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="count_label">Quantity</string>
+    <string name="count_less">One less</string>
+    <string name="count_more">One more</string>
     <plurals name="count_spoken">
-        <item quantity="one">%d bebida</item>
-        <item quantity="other">%d bebidas</item>
+        <item quantity="one">%d drink</item>
+        <item quantity="other">%d drinks</item>
     </plurals>
-    <string name="count_note">Total para todas. Los pasos de abajo son para una.</string>
-    <string name="dose_single">Simple</string>
-    <string name="dose_double">Doble</string>
-    <string name="steps_title">Preparación</string>
-    <string name="steps_reset">Empezar de nuevo</string>
-    <string name="steps_reset_action">Desmarcar todos los pasos</string>
-    <string name="tips_title">Consejos del barista</string>
+    <string name="count_note">Total for all of them. The steps below are for one.</string>
+    <string name="dose_single">Single</string>
+    <string name="dose_double">Double</string>
+    <string name="steps_title">Method</string>
+    <string name="steps_reset">Start over</string>
+    <string name="steps_reset_action">Uncheck all steps</string>
+    <string name="tips_title">Barista tips</string>
 
     <!-- Técnicas -->
-    <string name="techniques_title">Técnicas básicas</string>
-    <string name="techniques_entry">Extraer, espumar la leche, latte art y más.</string>
-    <string name="techniques_subtitle">Lo esencial detrás de cada receta.</string>
-    <string name="techniques_section">Técnicas</string>
-    <string name="ratio_title">Calculadora 1:2</string>
-    <string name="ratio_dose">Café molido</string>
-    <string name="ratio_yield">Espresso en la taza</string>
+    <string name="techniques_title">Basic techniques</string>
+    <string name="techniques_entry">Extracting, steaming milk, latte art and more.</string>
+    <string name="techniques_subtitle">The essentials behind every recipe.</string>
+    <string name="techniques_section">Techniques</string>
+    <string name="ratio_title">1:2 calculator</string>
+    <string name="ratio_dose">Ground coffee</string>
+    <string name="ratio_yield">Espresso in the cup</string>
     <string name="ratio_grams">%s g</string>
-    <string name="ratio_time">Corta al llegar a ese peso, entre %1$d y %2$d segundos.</string>
-    <string name="ratio_spoken">Con %1$s gramos de café, extrae %2$s gramos de espresso</string>
-    <string name="terms_title">Términos</string>
-    <string name="back_techniques">"‹  Técnicas"</string>
-    <string name="recipe_techniques">Técnicas para esta receta</string>
+    <string name="ratio_time">Stop when you reach that weight, between %1$d and %2$d seconds.</string>
+    <string name="ratio_spoken">With %1$s grams of coffee, extract %2$s grams of espresso</string>
+    <string name="terms_title">Glossary</string>
+    <string name="back_techniques">"‹  Techniques"</string>
+    <string name="recipe_techniques">Techniques for this recipe</string>
     <string name="back_recipe">"‹  %s"</string>
-    <string name="back_recipe_action">Volver a %s</string>
-    <string name="back_techniques_action">Volver a técnicas</string>
+    <string name="back_recipe_action">Back to %s</string>
+    <string name="back_techniques_action">Back to techniques</string>
 
     <!-- Cronómetro -->
-    <string name="shortcut_timer">Cronómetro</string>
-    <string name="shortcut_timer_long">Cronómetro de extracción</string>
-    <string name="timer_title">Extracción</string>
-    <string name="timer_target">Objetivo: %1$d–%2$d s</string>
-    <string name="timer_unit">seg</string>
+    <string name="shortcut_timer">Timer</string>
+    <string name="shortcut_timer_long">Extraction timer</string>
+    <string name="timer_title">Extraction</string>
+    <string name="timer_target">Target: %1$d–%2$d s</string>
+    <string name="timer_unit">sec</string>
     <plurals name="timer_seconds">
-        <item quantity="one">%d segundo</item>
-        <item quantity="other">%d segundos</item>
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
     </plurals>
-    <string name="timer_idle">Inicia junto con la máquina.</string>
-    <string name="timer_running">Extrayendo…</string>
-    <string name="timer_in_window">En punto: puedes cortar.</string>
-    <string name="timer_over">Pasado: corta ya.</string>
-    <string name="timer_short">Corto: ácido. Muele más fino.</string>
-    <string name="timer_good">Perfecto.</string>
-    <string name="timer_long">Largo: amargo. Muele más grueso.</string>
-    <string name="timer_start">Iniciar</string>
-    <string name="timer_stop">Detener</string>
-    <string name="timer_reset">Reiniciar</string>
+    <string name="timer_idle">Start it together with the machine.</string>
+    <string name="timer_running">Extracting…</string>
+    <string name="timer_in_window">Right on time: you can stop.</string>
+    <string name="timer_over">Too long: stop now.</string>
+    <string name="timer_short">Short: sour. Grind finer.</string>
+    <string name="timer_good">Perfect.</string>
+    <string name="timer_long">Long: bitter. Grind coarser.</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_stop">Stop</string>
+    <string name="timer_reset">Reset</string>
 
     <!-- Acerca de -->
-    <string name="about_title">Acerca de</string>
-    <string name="about_version">Versión</string>
-    <string name="about_updates">Actualizaciones</string>
-    <string name="about_developer">Desarrollador</string>
-    <string name="about_profile">Perfil</string>
-    <string name="about_repo">Repositorio</string>
-    <string name="about_open">Abrir</string>
-    <string name="update_checking">Buscando…</string>
-    <string name="update_none">Tienes la última versión</string>
-    <string name="update_check_failed">No se pudo revisar. ¿Hay internet?</string>
-    <string name="update_available">Disponible: %s</string>
-    <string name="update_downloading">Descargando la versión %s…</string>
-    <string name="update_download_failed">No se pudo descargar. Revisa tu conexión.</string>
-    <string name="update_ready">Versión %s lista para instalar</string>
-    <string name="update_notes">Novedades</string>
-    <string name="update_check">Revisar</string>
-    <string name="update_do">Actualizar</string>
-    <string name="update_retry">Reintentar</string>
-    <string name="update_install">Instalar</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_language">Language</string>
+    <string name="about_updates">Updates</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_profile">Profile</string>
+    <string name="about_site">Website</string>
+    <string name="about_repo">Repository</string>
+    <string name="about_open">Open</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">You have the latest version</string>
+    <string name="update_check_failed">Couldn\'t check. Are you online?</string>
+    <string name="update_available">Available: %s</string>
+    <string name="update_downloading">Downloading version %s…</string>
+    <string name="update_download_failed">Couldn\'t download. Check your connection.</string>
+    <string name="update_ready">Version %s ready to install</string>
+    <string name="update_notes">What\'s new</string>
+    <string name="update_check">Check</string>
+    <string name="update_do">Update</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_install">Install</string>
 
     <!-- Dibujo de la taza, para los lectores de pantalla -->
-    <string name="figure_desc">Ilustración de %1$s, de abajo hacia arriba: %2$s.</string>
-    <string name="figure_extras">Con %s.</string>
-    <string name="list_and">y</string>
+    <string name="figure_desc">Illustration of %1$s, from bottom to top: %2$s.</string>
+    <string name="figure_extras">With %s.</string>
+    <string name="list_and">and</string>
 </resources>

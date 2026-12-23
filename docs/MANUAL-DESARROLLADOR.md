@@ -54,12 +54,13 @@ Es una app de una sola actividad, hecha con Jetpack Compose. No tiene base de da
 | `Recipes.kt` | Modelo `Coffee`, las recetas, el buscador y el cálculo de dosis y cantidades |
 | `Techniques.kt` | Modelo `Technique`, las técnicas, el glosario y los enlaces desde las recetas |
 | `Drawings.kt` | Dibujos que explican las técnicas |
+| `Language.kt` | El idioma y la traducción al inglés de recetas, técnicas y glosario |
 | `About.kt` | Pantalla "Acerca de" y actualización desde GitHub |
 | `Cup.kt` | Dibujo de las tazas: capas, vapor, decoración y arte latte |
 | `Intro.kt` | Animación de inicio |
 | `Theme.kt` | Colores claros y oscuros, tipografía y curva de animación |
 
-Todos están en `app/src/main/java/com/recetas/cafe/`. Los textos de la interfaz están en `app/src/main/res/values/strings.xml`.
+Todos están en `app/src/main/java/com/recetas/cafe/`. Los textos de la interfaz están en `app/src/main/res/values-es/strings.xml` (español) y `app/src/main/res/values/strings.xml` (inglés).
 
 ### Navegación
 
@@ -187,14 +188,16 @@ Coffee(
 
 El menú, el buscador, los favoritos, el dibujo y los enlaces se actualizan solos. Después:
 
-1. Corre las pruebas. Las de búsqueda comparan listas exactas: si la nueva receta coincide con una de ellas, actualiza el resultado esperado.
-2. Mírala en el teléfono, en modo claro y oscuro.
-3. Actualiza el número de recetas del README.
+1. Agrega a `ENGLISH`, en `Language.kt`, la traducción de cada texto nuevo. La prueba `todo texto tiene su traduccion` dice cuáles faltan.
+2. Corre las pruebas. Las de búsqueda comparan listas exactas: si la nueva receta coincide con una de ellas, actualiza el resultado esperado.
+3. Mírala en el teléfono, en los dos idiomas y en modo claro y oscuro.
+4. Actualiza el número de recetas del README.
 
 ### Agregar una técnica o un término
 
 - **Técnica:** añade un `Technique` a `TECHNIQUES`, en `Techniques.kt`, con sus tres `panels`. Cada dibujo es una función de `Drawings.kt` que pinta en un cuadro de 100 × 100; reutiliza sus piezas, como `metalRect`, `arrow` o `shotCup`. Para enlazarla desde recetas, agrega su regla en `Coffee.techniques()`.
 - **Término:** añade `"Término" to "Definición."` al grupo que corresponda de `TERMS`, en orden alfabético.
+- En ambos casos, agrega también su traducción en `Language.kt`.
 
 ### Agregar un ingrediente visible, una decoración o un arte latte
 
@@ -209,7 +212,7 @@ Añádela al enum `Family`. El filtro y la sección del menú aparecen solos.
 ### Agregar un atajo al ícono
 
 1. Agrega un `<shortcut>` en `res/xml/shortcuts.xml`, con su propia `action`.
-2. Agrega su ícono en `res/drawable/` y sus textos en `strings.xml`.
+2. Agrega su ícono en `res/drawable/` y sus textos en los dos `strings.xml`.
 3. Asocia esa acción con el `id` de una pantalla en `MainActivity.kt`.
 
 ### Cambiar un color
@@ -248,8 +251,18 @@ Las etiquetas se separan solas para no encimarse. En las bebidas con hielo no se
 Al abrir "Acerca de", `Updater.check` consulta el último release del repositorio en GitHub y compara su etiqueta con el `versionName` instalado. Si es más nueva, muestra sus novedades y el botón **Actualizar**, que descarga el APK a la caché y abre el instalador de Android.
 
 - `isNewer` compara número por número: `1.10` es más nueva que `1.9`.
-- `releaseNotes` muestra solo la primera sección de las notas del release.
+- `releaseNotes` muestra solo la primera sección de las notas del release o, con la app en inglés, la titulada `## What's new`.
 - `Updater` vive fuera de la pantalla, para que girar el teléfono no corte la descarga.
+
+### Idioma
+
+Las recetas y técnicas se escriben en español y se traducen con el mapa `ENGLISH` de `Language.kt`, cuya clave es el texto exacto en español.
+
+- Al abrir, `MainActivity` aplica el idioma elegido en "Acerca de" o, si no se eligió, el del teléfono: español si está en español e inglés en cualquier otro caso. Al cambiarlo, la pantalla se crea de nuevo.
+- Las pantallas usan `recipes`, `techniques` y `terms`, que vienen en el idioma actual. `COFFEES`, `TECHNIQUES` y `TERMS` son siempre los originales.
+- Los favoritos y los pasos marcados se guardan por `id`, así que no dependen del idioma.
+- Las técnicas de cada receta se deducen siempre del texto en español.
+- Si cambias un texto en español, cambia también su clave en `ENGLISH`: sin ella, se vería en español. Las pruebas lo detectan.
 
 ### Animaciones
 
@@ -262,7 +275,7 @@ Al abrir "Acerca de", `Updater.check` consulta el último release del repositori
 
 - **Colores:** siempre desde `LocalPalette.current`, nunca escritos en la pantalla. La franja superior es igual en ambos modos.
 - **Tipografía:** `Display` (Cormorant Garamond) para títulos y números; la del sistema para el resto.
-- **Textos:** los de la interfaz van en `strings.xml`, con `plurals` cuando llevan cantidad. Los de recetas y técnicas van en el código.
+- **Textos:** los de la interfaz van en los dos `strings.xml`, con `plurals` cuando llevan cantidad. Los de recetas y técnicas van en el código, con su traducción en `Language.kt`.
 - **Idioma:** textos, comentarios y nombres de pruebas en español; los nombres del código, en inglés.
 - **Zonas táctiles:** al menos 48 dp. Los filtros del menú son la excepción visual, con 40 dp.
 - **Lectores de pantalla:** marca los títulos con `heading()` y describe los dibujos y símbolos con `contentDescription`.
@@ -271,7 +284,7 @@ Al abrir "Acerca de", `Updater.check` consulta el último release del repositori
 
 ## 7. Pruebas
 
-Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 22 y corren en el computador, sin emulador.
+Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 27 y corren en el computador, sin emulador.
 
 | Grupo | Qué protege |
 |---|---|
@@ -280,6 +293,7 @@ Están en `app/src/test/java/com/recetas/cafe/RecipesTest.kt`. Son 22 y corren e
 | Búsqueda | Tildes, mayúsculas y varias palabras |
 | Enlaces | Que cada receta lleve a sus técnicas |
 | Datos | Identificadores únicos, fichas completas con sus dibujos, términos ordenados y capas que encajan |
+| Inglés | Que nada quede sin traducir, que coincidan números y opciones, y que búsqueda, cantidades y enlaces funcionen igual |
 | Actualizaciones | Comparación de versiones y novedades del release |
 
 No cubren pantallas ni animaciones. Antes de publicar, revisa a mano:
@@ -292,6 +306,7 @@ No cubren pantallas ni animaciones. Antes de publicar, revisa a mano:
 - [ ] El botón atrás: receta → técnica → receta → menú
 - [ ] Los dos atajos del ícono
 - [ ] Acerca de, con y sin conexión
+- [ ] Cambiar de idioma y volver a abrir la app
 - [ ] Modo oscuro, letra grande y pantalla horizontal
 
 Para probar como si fuera la primera vez, borra los datos de la app. **Esto elimina los favoritos y pasos marcados de ese dispositivo:**
@@ -320,7 +335,7 @@ Para cada versión:
 5. Publica el release en GitHub, para que la app lo ofrezca como actualización:
    - **Etiqueta:** `v` seguida del `versionName`, por ejemplo `v1.1`.
    - **Archivo:** un solo `.apk`, el firmado. No lo marques como *pre-release*: la app no los ve.
-   - **Notas:** empieza con `## Novedades` y una lista. Lo que vaya después, en otra sección, no se muestra en la app.
+   - **Notas:** empieza con `## Novedades` y una lista. Lo que vaya después, en otra sección, no se muestra en la app. Agrega `## What's new` con lo mismo en inglés, para quien use la app en ese idioma.
 
    Firma siempre con la misma llave: Android rechaza la actualización si cambia.
 
@@ -331,13 +346,13 @@ La [página del proyecto](https://jose94d.github.io/RecetarioCafe/) es `docs/ind
 - La versión y el tamaño del APK se leen solos del último release. El botón y el código QR dependen de que el archivo se llame `RecetasDeCafe.apk`.
 - La carta y el celular interactivo de la portada (5 recetas) son copias de `Recipes.kt`: si cambias una receta, actualízala también ahí.
 - Está en español e inglés: cada texto va dos veces, en un `<span class="es">` y un `<span class="en">`, y en el celular interactivo como `[español, inglés]`. Cambia siempre los dos.
-- Usa las imágenes de `docs/capturas`, así que se renueva al cambiarlas.
+- Usa las imágenes de `docs/capturas`, y las de `docs/capturas/en` en inglés: se renueva al cambiarlas.
 
 ## 9. Limitaciones conocidas
 
 - **Los pasos marcados se guardan por posición.** Si una actualización quita o reordena pasos, pueden quedar marcas en el paso equivocado.
 - **La cantidad solo multiplica los ingredientes.** Los pasos siguen describiendo una bebida, y la app lo avisa.
-- **Solo en español.** Para traducirla, además de `strings.xml`, hay que traducir las recetas, las técnicas y las etiquetas de los enums. Los enlaces a técnicas dependen de palabras en español.
+- **Los atajos del ícono siguen el idioma del teléfono,** no el elegido en "Acerca de": sus textos los muestra Android. Lo mismo pasa con el nombre bajo el ícono.
 - **El nombre del paquete está repetido** en `shortcuts.xml` y `MainActivity.kt`. Si cambia `applicationId`, hay que actualizarlos.
 
 ## 10. Problemas comunes

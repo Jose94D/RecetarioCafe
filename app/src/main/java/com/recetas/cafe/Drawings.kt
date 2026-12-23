@@ -117,7 +117,7 @@ internal fun DrawScope.drawWeigh(p: Palette) {
     val paint = android.graphics.Paint().apply {
         isAntiAlias = true; textSize = 11f; textAlign = android.graphics.Paint.Align.CENTER; color = p.bandInk.toArgb()
     }
-    drawContext.canvas.nativeCanvas.drawText("18,0 g", 48f, 84.5f, paint)
+    drawContext.canvas.nativeCanvas.drawText(if (english) "18.0 g" else "18,0 g", 48f, 84.5f, paint)
 }
 
 /** Canasta vista desde arriba, con agujas que reparten el café en círculos. */

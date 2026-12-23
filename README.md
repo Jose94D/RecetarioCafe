@@ -9,7 +9,7 @@
   <a href="docs/MANUAL-DESARROLLADOR.md">Manual del desarrollador</a>
 </p>
 
-App Android con recetas de **cafetería** para preparar en casa o detrás de la barra. Reúne 19 bebidas paso a paso, con sus medidas, un cronómetro de extracción y las técnicas básicas del barista.
+App Android con recetas de **cafetería** para preparar en casa o detrás de la barra. Reúne 19 bebidas paso a paso, con sus medidas, un cronómetro de extracción y las técnicas básicas del barista. Está en **español e inglés**.
 
 Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los pasos marcados se guardan en el dispositivo. Internet solo se usa al abrir **Acerca de**, para buscar una versión nueva y descargarla.
 
@@ -27,7 +27,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
     <td><img src="docs/capturas/preparacion.png" width="230" alt="Ingredientes con selector simple o doble, cantidad y pasos de preparación"></td>
     <td><img src="docs/capturas/tecnicas.png" width="230" alt="Lista de técnicas básicas del barista"></td>
     <td><img src="docs/capturas/extraccion.png" width="230" alt="Técnica de extracción con dibujos explicativos, calculadora 1:2 y cronómetro"></td>
-    <td><img src="docs/capturas/acerca.png" width="230" alt="Acerca de: versión instalada, actualizaciones, desarrollador y repositorio"></td>
+    <td><img src="docs/capturas/acerca.png" width="230" alt="Acerca de: versión instalada, idioma, actualizaciones, desarrollador, página web y repositorio"></td>
     <td><img src="docs/capturas/oscuro.png" width="230" alt="Receta del caramel macchiato en modo oscuro"></td>
   </tr>
   <tr>
@@ -48,7 +48,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 - **Preparación:** ingredientes según la dosis y la cantidad, y pasos que se marcan al avanzar.
 - **Técnicas básicas:** lo esencial detrás de cada receta, más un glosario ordenado por temas.
 - **Extracción:** dibujos de cada momento, calculadora de proporción y cronómetro con el tiempo objetivo.
-- **Acerca de:** la versión instalada, si hay una más nueva para actualizar, el desarrollador y el enlace al repositorio.
+- **Acerca de:** la versión instalada, el idioma, si hay una versión más nueva para actualizar, el desarrollador y los enlaces a la página y al repositorio.
 - **Animación de apertura:** una taza se prepara y aparece el nombre; se salta con un toque.
 - **Modo claro y oscuro:** sigue el tema del teléfono.
 - **Interfaz:** Material 3 con colores de cafetería y la fuente Cormorant Garamond incluida en la app.
@@ -75,6 +75,7 @@ Funciona **sin conexión**, sin cuentas y sin anuncios. Los favoritos y los paso
 - **Favoritos:** marca tus bebidas con la estrella y fíltralas en el menú.
 - **Pensada para manos ocupadas:** la pantalla no se apaga durante la preparación y los pasos marcados se conservan.
 - **Actualizaciones:** en **Acerca de**, la app avisa si hay una versión nueva en GitHub, muestra sus novedades y con un botón la descarga y abre el instalador.
+- **Español e inglés:** sigue el idioma del teléfono y se puede cambiar en **Acerca de**.
 - **Atajos:** al mantener presionado el ícono se abre directo el cronómetro o las técnicas.
 
 **Próximos pasos:**
@@ -135,19 +136,21 @@ app/src/main/java/com/recetas/cafe/
 ├── Recipes.kt               Las 19 recetas, el buscador y las cantidades
 ├── Techniques.kt            Las técnicas y el glosario
 ├── Drawings.kt              Dibujos que explican las técnicas
+├── Language.kt              El idioma y la traducción de recetas y técnicas al inglés
 ├── About.kt                 Acerca de y actualización desde GitHub
 └── Theme.kt                 Colores y tipografía
+app/src/main/assets/licenses/ Licencia de la fuente (OFL)
 app/src/test/                Pruebas automáticas
 docs/
 ├── MANUAL-DESARROLLADOR.md  Cómo modificar, probar y publicar la app
 ├── index.html               Página web del proyecto (GitHub Pages), con fonts/, icon.svg, qr.svg y og.png
 ├── banner.webp              Banner de este README
-└── capturas/                Imágenes de este README
+└── capturas/                Imágenes de este README y de la página; en/ tiene las de inglés
 ```
 
 ## Nota de uso
 
-Las medidas y los tiempos son un punto de partida: cada café, molino y máquina pide sus ajustes. La fuente Cormorant Garamond se distribuye bajo la SIL Open Font License.
+Las medidas y los tiempos son un punto de partida: cada café, molino y máquina pide sus ajustes.
 
 ## Documentación
 
@@ -155,3 +158,7 @@ Las medidas y los tiempos son un punto de partida: cada café, molino y máquina
 - [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md): arquitectura, datos, reglas de escritura de las recetas, pruebas, publicación y cómo extender la app
 - [Firmar la app](FIRMA.md): crear la llave y generar la versión para publicar
 - [Lista de trabajo](PENDIENTES.md): etapas hechas e ideas descartadas
+
+## Licencia
+
+El código de Recetas de café se distribuye bajo la [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo, manteniendo el aviso de copyright. La fuente Cormorant Garamond tiene su propia licencia, la [SIL Open Font License 1.1](app/src/main/assets/licenses/CormorantGaramond-OFL.txt).

@@ -22,14 +22,15 @@ data class Technique(
 fun Technique.matches(query: String) = matchesAll(query, listOf(name, tagline) + steps + tips)
 
 /**
- * Técnicas que usa una receta. No se anotan a mano: se deducen de sus datos y de las palabras de sus pasos,
+ * Técnicas que usa una receta. No se anotan a mano: se deducen de sus datos y de las palabras de sus pasos en español,
  * así que cambiar "vaporizar" por otro verbo quitaría el enlace a la técnica de la leche.
  */
 fun Coffee.techniques(): List<Technique> {
+    val spanish = COFFEES.first { it.id == id }.steps // las palabras se buscan siempre en el texto original
     /** Indica si algún paso contiene la palabra. */
-    fun says(word: String) = steps.any { it.contains(word, ignoreCase = true) }
+    fun says(word: String) = spanish.any { it.contains(word, ignoreCase = true) }
     val fromScratch = says("portafiltro") || says("prensar") // la receta es el espresso mismo
-    return TECHNIQUES.filter {
+    return techniques.filter {
         when (it.id) {
             "tec-moler", "tec-compactar" -> fromScratch
             "tec-extraer" -> shot != null
@@ -40,7 +41,11 @@ fun Coffee.techniques(): List<Technique> {
     }
 }
 
-/** Todas las técnicas, en el orden en que se muestran. */
+/** Las técnicas en el idioma actual. Es lo que usan las pantallas. */
+val techniques get() = if (english) TECHNIQUES_EN else TECHNIQUES
+private val TECHNIQUES_EN by lazy { TECHNIQUES.map { it.inEnglish() } }
+
+/** Todas las técnicas, en español y en el orden en que se muestran. Su traducción va en Language.kt. */
 val TECHNIQUES = listOf(
     Technique(
         "tec-moler", "Moler y dosificar", "La cantidad justa de café, recién molido.",
@@ -230,6 +235,13 @@ val TECHNIQUES = listOf(
         ),
     ),
 )
+
+/** El glosario en el idioma actual. En inglés cada grupo se vuelve a ordenar alfabéticamente. */
+val terms get() = if (english) TERMS_EN else TERMS
+private val TERMS_EN by lazy {
+    fun en(text: String) = ENGLISH[text] ?: text
+    TERMS.map { (group, items) -> en(group) to items.map { (term, meaning) -> en(term) to en(meaning) }.sortedBy { it.first } }
+}
 
 /** Glosario que se muestra bajo la lista de técnicas: grupos con sus términos y definiciones, en orden alfabético. */
 val TERMS = listOf(

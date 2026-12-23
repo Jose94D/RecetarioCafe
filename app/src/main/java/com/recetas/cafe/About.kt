@@ -6,6 +6,7 @@ package com.recetas.cafe
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -66,10 +68,11 @@ const val ABOUT = "acerca"
 
 private const val PROFILE = "https://github.com/Jose94D"
 private const val REPO = "$PROFILE/RecetarioCafe"
+private const val SITE = "https://jose94d.github.io/RecetarioCafe"
 private const val LATEST = "https://api.github.com/repos/Jose94D/RecetarioCafe/releases/latest"
 
-/** Una versión publicada: su número, la dirección del APK y sus novedades. */
-class Release(val version: String, val apk: String, val notes: String)
+/** Una versión publicada: su número, la dirección del APK y el texto de sus notas. */
+class Release(val version: String, val apk: String, val body: String)
 
 /** Indica si [tag] ("v1.10") es más nueva que [current] ("1.9"). Compara número por número, no como texto. */
 fun isNewer(tag: String, current: String): Boolean {
@@ -83,8 +86,12 @@ fun isNewer(tag: String, current: String): Boolean {
     return false
 }
 
-/** La primera sección de las notas de un release, sin las marcas de Markdown. Las siguientes, como "Instalar", se omiten. */
+/**
+ * Las novedades de un release, sin las marcas de Markdown: la primera sección o, en inglés, la titulada "What's new".
+ * Las demás, como "Instalar", se omiten.
+ */
 fun releaseNotes(body: String): String = body.lines().map { it.trim() }
+    .let { lines -> if (english) lines.drop(lines.indexOf("## What's new").coerceAtLeast(0)) else lines }
     .dropWhile { it.isEmpty() || it.startsWith("#") }
     .takeWhile { !it.startsWith("#") }
     .joinToString("\n") { it.replace("**", "").replace("`", "").replace(Regex("^[-*] "), "• ") }
@@ -163,7 +170,7 @@ object Updater {
         val assets = o.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
         val tag = o.getString("tag_name")
-        return if (isNewer(tag, current)) Release(tag.trimStart('v', 'V'), apk.getString("browser_download_url"), releaseNotes(o.optString("body"))) else null
+        return if (isNewer(tag, current)) Release(tag.trimStart('v', 'V'), apk.getString("browser_download_url"), o.optString("body")) else null
     }
 
     private fun save(url: String, to: File) {
@@ -191,11 +198,12 @@ object Updater {
     private fun HttpURLConnection.body() = if (responseCode in 200..299) inputStream else error("HTTP $responseCode")
 }
 
-/** Versión, actualizaciones, desarrollador y repositorio. */
+/** Versión, idioma, actualizaciones, desarrollador, página y repositorio. */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val links = LocalUriHandler.current
     fun open(url: String) { runCatching { links.openUri(url) } } // un teléfono sin navegador no tiene con qué abrirlo
     LaunchedEffect(Unit) { Updater.check(context) }
@@ -208,12 +216,20 @@ fun AboutScreen(onBack: () -> Unit) {
             Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.padding(top = 8.dp).size(104.dp)) { CupIcon(COFFEES.first { it.id == "capuchino" }) }
+            Box(Modifier.padding(top = 8.dp).size(104.dp)) { CupIcon(recipes.first { it.id == "capuchino" }) }
             Text(stringResource(R.string.app_name), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = p.ink)
             Text(stringResource(R.string.intro_tagline), fontSize = 14.sp, color = p.ink2, modifier = Modifier.padding(bottom = 8.dp))
             AboutCard(stringResource(R.string.about_version), Updater.installed(context))
+            AboutCard(stringResource(R.string.about_language), if (english) "English" else "Español") {
+                // El botón lleva el nombre del otro idioma, escrito en ese idioma.
+                PillButton(if (english) "Español" else "English") {
+                    context.getSharedPreferences("pasos", Context.MODE_PRIVATE).edit { putString(LANGUAGE, if (english) "es" else "en") }
+                    activity?.recreate()
+                }
+            }
             UpdateCard()
             AboutCard(stringResource(R.string.about_developer), "Joseph (Jose94D)") { PillButton(stringResource(R.string.about_profile)) { open(PROFILE) } }
+            AboutCard(stringResource(R.string.about_site), SITE.removePrefix("https://")) { PillButton(stringResource(R.string.about_open)) { open(SITE) } }
             AboutCard(stringResource(R.string.about_repo), REPO.removePrefix("https://")) { PillButton(stringResource(R.string.about_open)) { open(REPO) } }
         }
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -244,7 +260,7 @@ private fun UpdateCard() {
                     Box(Modifier.fillMaxWidth(Updater.progress).height(3.dp).background(p.acc))
                 }
             }
-            val notes = Updater.release?.notes.orEmpty()
+            val notes = releaseNotes(Updater.release?.body.orEmpty())
             if (notes.isNotEmpty() && step >= Updater.Step.Available) {
                 Text(stringResource(R.string.update_notes), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = p.acc, modifier = Modifier.padding(top = 14.dp))
                 Text(notes, fontSize = 14.sp, lineHeight = 20.sp, color = p.ink2, modifier = Modifier.padding(top = 4.dp))

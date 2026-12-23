@@ -8,16 +8,32 @@ import androidx.compose.ui.graphics.Color
 import java.text.Normalizer
 
 /** Grupos del menú, en el orden en que aparecen. */
-enum class Family(val title: String) { Solo("Solo espresso"), Leche("Con leche"), Sabor("Con sabor"), Frio("Fríos") }
+enum class Family(val spanish: String) {
+    Solo("Solo espresso"), Leche("Con leche"), Sabor("Con sabor"), Frio("Fríos");
+
+    val title get() = spanish.tr()
+}
 
 /** Recipiente: la taza se dibuja con asa y plato; el vaso, con un brillo. */
-enum class Vessel(val title: String) { Taza("Taza"), Vaso("Vaso") }
+enum class Vessel(val spanish: String) {
+    Taza("Taza"), Vaso("Vaso");
+
+    val title get() = spanish.tr()
+}
 
 /** Adorno de la bebida. [label] es su etiqueta junto al dibujo. */
-enum class Deco(val label: String) { None(""), Caramel("Caramelo"), Cinnamon("Canela"), Ice("Hielo") }
+enum class Deco(val spanish: String) {
+    None(""), Caramel("Caramelo"), Cinnamon("Canela"), Ice("Hielo");
+
+    val label get() = spanish.tr()
+}
 
 /** Dibujo de espuma (arte latte) sobre la bebida. */
-enum class Art(val label: String) { None(""), Heart("Corazón"), Rosetta("Roseta"), Tulip("Tulipán") }
+enum class Art(val spanish: String) {
+    None(""), Heart("Corazón"), Rosetta("Roseta"), Tulip("Tulipán");
+
+    val label get() = spanish.tr()
+}
 
 /** Líquidos e ingredientes que forman las capas, cada uno con su color. */
 enum class Liquid(val color: Color) {
@@ -120,7 +136,11 @@ fun times(item: String, n: Int) = Amount.replace(item) { m ->
     "${m.groupValues[1].toInt() * n}" + m.groupValues[3].let { if (it.isEmpty()) "" else "–${it.toInt() * n}" }
 }
 
-/** Todas las recetas. Dentro de cada familia, el menú sigue este orden. */
+/** Las recetas en el idioma actual. Es lo que usan las pantallas. */
+val recipes get() = if (english) RECIPES_EN else COFFEES
+private val RECIPES_EN by lazy { COFFEES.map { it.inEnglish() } }
+
+/** Todas las recetas, en español. Dentro de cada familia, el menú sigue este orden. Su traducción va en Language.kt. */
 val COFFEES = listOf(
     Coffee(
         "espresso", "Espresso", Family.Solo, "La base de todo: corto, intenso y con crema.", "60–90 ml", Vessel.Taza, .42f,

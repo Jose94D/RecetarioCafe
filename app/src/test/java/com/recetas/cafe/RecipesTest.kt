@@ -1,5 +1,6 @@
 package com.recetas.cafe
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +12,8 @@ class RecipesTest {
     private fun coffee(id: String) = COFFEES.single { it.id == id }
     private fun found(query: String) = COFFEES.filter { it.matches(query) }.map { it.id }
     private fun techniques(id: String) = coffee(id).techniques().map { it.id }
+
+    @After fun `volver al espanol`() { english = false }
 
     // ---------- Simple / doble ----------
 
@@ -126,6 +129,46 @@ class RecipesTest {
         assertEquals(all.toSet().size, all.size)
     }
 
+    // ---------- Inglés ----------
+
+    @Test fun `todo texto tiene su traduccion`() {
+        val texts = COFFEES.flatMap { c -> listOf(c.name, c.tagline) + c.steps + c.tips + c.ingredients + c.layers.map { it.label } + listOfNotNull(c.note) } +
+            TECHNIQUES.flatMap { t -> listOf(t.name, t.tagline) + t.steps + t.tips + t.panels.flatMap { listOf(it.title, it.detail) } } +
+            TERMS.flatMap { (group, items) -> listOf(group) + items.flatMap { listOf(it.first, it.second) } } +
+            Family.entries.map { it.spanish } + Vessel.entries.map { it.spanish } + Deco.entries.map { it.spanish } + Art.entries.map { it.spanish }
+        assertEquals(emptyList<String>(), texts.filter { it.isNotEmpty() && it !in ENGLISH }.distinct())
+        assertEquals("traducciones que ya no se usan", emptySet<String>(), ENGLISH.keys - texts.toSet())
+    }
+
+    @Test fun `la traduccion conserva numeros y opciones`() {
+        fun numbers(s: String) = Regex("""\d+""").findAll(s).map { it.value }.toList().sorted()
+        for ((es, en) in ENGLISH) {
+            assertEquals(es, numbers(es), numbers(en))
+            assertEquals(es, es.count { it == '{' }, en.count { it == '{' })
+        }
+    }
+
+    @Test fun `en ingles las cantidades tambien se multiplican`() {
+        english = true
+        for (c in recipes.filter { it.perDrink }) for (item in c.ingredients) {
+            val text = pick(item, true)
+            if (text.first().isDigit()) assertFalse("${c.id}: $text", times(text, 2) == text)
+        }
+    }
+
+    @Test fun `en ingles se busca en ingles y los enlaces no cambian`() {
+        val links = COFFEES.map { c -> c.techniques().map { it.id } }
+        english = true
+        assertEquals(listOf("espresso-tonic"), recipes.filter { it.matches("tonic water") }.map { it.id })
+        assertEquals(links, recipes.map { c -> c.techniques().map { it.id } })
+        assertEquals("Grinding and dosing", recipes.first().techniques().first().name)
+    }
+
+    @Test fun `en ingles los terminos tambien van en orden`() {
+        english = true
+        for ((group, items) in terms) assertEquals(group, items.map { it.first }.sorted(), items.map { it.first })
+    }
+
     // ---------- Actualizaciones ----------
 
     @Test fun `las versiones se comparan numero por numero`() {
@@ -138,6 +181,9 @@ class RecipesTest {
         assertEquals("• Técnicas con dibujos.\n• Otra cosa.", releaseNotes(body))
         assertEquals("Solo texto.", releaseNotes("Solo texto."))
         assertEquals("", releaseNotes(""))
+        english = true
+        assertEquals("• New.", releaseNotes("## Novedades\n- Nuevo.\n\n## What's new\n- New.\n\n## Instalar\nX"))
+        assertEquals("• Nuevo.", releaseNotes("## Novedades\n- Nuevo."))
     }
 
     /** El atajo del ícono abre esta técnica por su id; si cambia, el atajo deja de funcionar. */

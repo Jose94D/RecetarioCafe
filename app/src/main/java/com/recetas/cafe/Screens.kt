@@ -169,7 +169,7 @@ fun App(start: String? = null) {
     // Pasos marcados de cada receta o técnica, contados desde 0.
     val done = remember {
         mutableStateMapOf<String, Set<Int>>().apply {
-            (COFFEES.map { it.id } + TECHNIQUES.map { it.id }).forEach { id -> prefs.getStringSet(id, null)?.let { s -> put(id, s.mapNotNull { it.toIntOrNull() }.toSet()) } }
+            (recipes.map { it.id } + techniques.map { it.id }).forEach { id -> prefs.getStringSet(id, null)?.let { s -> put(id, s.mapNotNull { it.toIntOrNull() }.toSet()) } }
         }
     }
     /** Guarda qué pasos están marcados, en memoria y en el teléfono. */
@@ -192,13 +192,13 @@ fun App(start: String? = null) {
     val states = rememberSaveableStateHolder()
     /** Abre una pantalla. Si es una técnica, recuerda desde dónde se llegó. */
     fun open(id: String) {
-        if (TECHNIQUES.any { it.id == id }) origin = selected
+        if (techniques.any { it.id == id }) origin = selected
         selected = id
     }
     /** Vuelve atrás: una técnica regresa a su origen; lo demás, al menú. */
     fun back() {
         val leaving = selected ?: return
-        selected = if (TECHNIQUES.any { it.id == leaving }) origin else null
+        selected = if (techniques.any { it.id == leaving }) origin else null
         states.removeState(leaving)
     }
     /** Marca o desmarca el paso [k] de una receta o técnica. */
@@ -230,8 +230,8 @@ fun App(start: String? = null) {
             CompositionLocalProvider(LocalShared provides Shared(sharedScope, this)) {
             states.SaveableStateProvider(id ?: "menu") {
             // El id decide la pantalla: receta, técnica, lista de técnicas o, si no calza, el menú.
-            val c = COFFEES.firstOrNull { it.id == id }
-            val t = TECHNIQUES.firstOrNull { it.id == id }
+            val c = recipes.firstOrNull { it.id == id }
+            val t = techniques.firstOrNull { it.id == id }
             when {
                 c != null -> DetailScreen(c, c.id in favs, { toggleFav(c.id) }, done[c.id] ?: emptySet(), { toggle(c.id, it) }, { save(c.id, emptySet()) }, ::open, ::back)
                 t != null -> TechniqueScreen(t, origin, done[t.id] ?: emptySet(), { toggle(t.id, it) }, { save(t.id, emptySet()) }, ::back)
@@ -259,9 +259,9 @@ fun App(start: String? = null) {
 private fun MenuScreen(filter: Family?, onFilter: (Family?) -> Unit, favs: Set<String>, onFav: (String) -> Unit, onlyFavs: Boolean, onOnlyFavs: () -> Unit, query: String, onQuery: (String) -> Unit, listState: LazyGridState, onOpen: (String) -> Unit) {
     val p = LocalPalette.current
     // Bebidas que pasan el filtro, los favoritos y la búsqueda a la vez.
-    val shown = COFFEES.filter { (filter == null || it.family == filter) && (!onlyFavs || it.id in favs) && it.matches(query) }
+    val shown = recipes.filter { (filter == null || it.family == filter) && (!onlyFavs || it.id in favs) && it.matches(query) }
     val families = Family.entries.filter { f -> shown.any { it.family == f } }
-    val techniques = if (query.isBlank() || onlyFavs) emptyList() else TECHNIQUES.filter { it.matches(query) }
+    val foundTechniques = if (query.isBlank() || onlyFavs) emptyList() else techniques.filter { it.matches(query) }
     // Posición de cada bebida en la lista visible, para que entren en cascada.
     val order = families.flatMap { f -> shown.filter { it.family == f } }.withIndex().associate { it.value.id to it.index }
     // Una columna en teléfonos; en tabletas o en horizontal, tantas columnas de 380 dp como quepan.
@@ -274,7 +274,7 @@ private fun MenuScreen(filter: Family?, onFilter: (Family?) -> Unit, favs: Set<S
                     Text(stringResource(R.string.app_name), fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 46.sp, lineHeight = 46.sp, color = p.bandInk, modifier = Modifier.weight(1f).semantics { heading() })
                     InfoButton { onOpen(ABOUT) }
                 }
-                Text(pluralStringResource(R.plurals.menu_subtitle, COFFEES.size, COFFEES.size), fontSize = 15.sp, color = p.bandInk2, modifier = Modifier.padding(top = 6.dp))
+                Text(pluralStringResource(R.plurals.menu_subtitle, recipes.size, recipes.size), fontSize = 15.sp, color = p.bandInk2, modifier = Modifier.padding(top = 6.dp))
                 SearchField(query, onQuery)
                 Row(
                     Modifier.padding(top = 18.dp).horizontalScroll(rememberScrollState()),
@@ -300,11 +300,11 @@ private fun MenuScreen(filter: Family?, onFilter: (Family?) -> Unit, favs: Set<S
                 }
             }
         }
-        if (techniques.isNotEmpty()) {
+        if (foundTechniques.isNotEmpty()) {
             item(key = "h-tecnicas", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.techniques_section)) }
-            items(techniques, key = { it.id }) { t -> LinkRow(t.name, t.tagline) { onOpen(t.id) } }
+            items(foundTechniques, key = { it.id }) { t -> LinkRow(t.name, t.tagline) { onOpen(t.id) } }
         }
-        if (shown.isEmpty() && techniques.isEmpty()) item(key = "vacio", span = { GridItemSpan(maxLineSpan) }) {
+        if (shown.isEmpty() && foundTechniques.isEmpty()) item(key = "vacio", span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 if (query.isBlank()) stringResource(R.string.favorites_empty) else stringResource(R.string.search_empty, query.trim()),
                 fontSize = 16.sp, lineHeight = 23.sp, color = p.ink2,
@@ -765,12 +765,12 @@ private fun TechniquesScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
             Text(stringResource(R.string.techniques_subtitle), fontSize = 15.sp, color = p.bandInk2, modifier = Modifier.padding(top = 6.dp))
         }
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp).padding(top = 12.dp)) {
-            TECHNIQUES.forEachIndexed { k, t ->
+            techniques.forEachIndexed { k, t ->
                 FadeUp(key = "lista-${t.id}", order = k) { LinkRow(t.name, t.tagline) { onOpen(t.id) } }
             }
             SectionTitle(stringResource(R.string.terms_title))
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TERMS.forEach { (group, terms) -> TermsCard(group, terms, Modifier.fillMaxWidth()) }
+                terms.forEach { (group, terms) -> TermsCard(group, terms, Modifier.fillMaxWidth()) }
             }
         }
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -784,7 +784,7 @@ private fun TechniqueScreen(t: Technique, from: String?, done: Set<Int>, onToggl
     // La pantalla no se apaga: quien prepara el café tiene las manos ocupadas.
     Column(Modifier.fillMaxSize().keepScreenOn().verticalScroll(rememberScrollState())) {
         Band {
-            val recipe = COFFEES.firstOrNull { it.id == from }
+            val recipe = recipes.firstOrNull { it.id == from }
             when {
                 recipe != null -> BackLink(stringResource(R.string.back_recipe, recipe.name), stringResource(R.string.back_recipe_action, recipe.name), onBack)
                 from == TECHNIQUES_LIST -> BackLink(stringResource(R.string.back_techniques), stringResource(R.string.back_techniques_action), onBack)
@@ -896,7 +896,7 @@ private fun RatioCard(shot: IntRange, modifier: Modifier) {
 }
 
 /** Escribe los gramos con coma y sin decimales de más: 18 da "18"; 18.5 da "18,5". */
-private fun grams(g: Float) = if (g % 1f == 0f) "${g.toInt()}" else "$g".replace('.', ',')
+private fun grams(g: Float) = if (g % 1f == 0f) "${g.toInt()}" else if (english) "$g" else "$g".replace('.', ',')
 
 /** Enlaces de una receta a las técnicas que usa. Si no usa ninguna, no muestra nada. */
 @Composable
@@ -929,7 +929,7 @@ private fun ArtCard(ids: List<String>, modifier: Modifier) {
     val p = LocalPalette.current
     Surface(modifier, shape = RoundedCornerShape(20.dp), color = p.surf, border = BorderStroke(1.dp, p.line)) {
         Row(Modifier.padding(vertical = 16.dp, horizontal = 8.dp)) {
-            COFFEES.filter { it.id in ids }.forEach { c ->
+            recipes.filter { it.id in ids }.forEach { c ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(96.dp)) { CupIcon(c) }
                     Text(c.art.label, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = p.ink, modifier = Modifier.padding(top = 6.dp))
